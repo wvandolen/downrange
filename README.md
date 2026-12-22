@@ -84,7 +84,7 @@ electron   desktop window
 tests      flies missions and checks them against real timelines
 ```
 
-`npm test` flies every curated mission, the schedule and a slice of the archive. With the dev server running and `playwright-core` installed, `node tools/scan.mjs starship-16` plays a flight frame by frame in Chrome and reports frames that go dark for no reason. `npm run app:dist` builds an installer for the machine you are on. To build all three on GitHub, open the Actions tab, choose Desktop builds and press Run workflow. The apps land on the releases page.
+`npm test` flies every curated mission, the schedule and a slice of the archive. With the dev server running and `playwright-core` installed, `node tools/scan.mjs starship-16` plays a flight frame by frame in Chrome and reports frames that go dark for no reason; `node tools/film.mjs` does the same with the page as it is shown, while it changes size and the phone turns. `npm run app:dist` builds an installer for the machine you are on. To build all three on GitHub, open the Actions tab, choose Desktop builds and press Run workflow. The apps land on the releases page.
 
 ## Credits
 
