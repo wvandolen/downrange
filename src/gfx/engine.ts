@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildLuts, E0, skyIrradiance, sunThrough } from './atmo';
 import { buildNoise } from './noise';
+import { Paint } from './build';
 import { CLOUDS, FSVS, PLANET } from './planet.glsl';
 import { DOWN, FINAL, UP } from './post';
 import { CoastFile, Extra, RANGE_I, RANGE_O, rasterize } from './patch';
@@ -47,7 +48,7 @@ export class Engine {
   onFx: ((e: Engine) => void)[] = [];
 
   constructor(canvas: HTMLCanvasElement, q: Quality) {
-    this.q = q;
+    this.q = q; Paint.max = q.name === 'Low' ? 1024 : 4096;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', logarithmicDepthBuffer: true, stencil: false, depth: false, preserveDrawingBuffer: false });
     const r = this.renderer; r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     const lut = buildLuts(), noise = buildNoise(r, q.noise), v3 = () => ({ value: new THREE.Vector3() });
@@ -129,6 +130,8 @@ export class Engine {
     const fw = this.u.uFire.value.w; this.u.uFire.value.w = 0; const vm = this.u.uVolMax.value; this.u.uVolMax.value = 0.001; this.cubeCam.update(this.renderer, this.envScene); this.u.uVolMax.value = vm; this.u.uFire.value.w = fw;
     const old = this.envRT; this.envRT = (this.pmrem as any).fromCubemap(this.cubeRT.texture, old ?? undefined); this.scene.environment = this.envRT!.texture;
   }
+  /** Compiles what is in the scenes for the targets they are drawn into; gives up waiting after six seconds. */
+  async warm() { const r = this.renderer; if (!this.scene.environment) this.updateEnv(true); r.setRenderTarget(this.rtScene); const a = r.compileAsync(this.scene, this.camera); r.setRenderTarget(this.rtHdr); const b = r.compileAsync(this.fx, this.camera); r.setRenderTarget(null); await Promise.race([Promise.all([a, b]), new Promise(ok => setTimeout(ok, 6000))]); }
   render() {
     const r = this.renderer; this.frame++; r.info.reset(); this.updateEnv();
     r.setRenderTarget(this.rtScene); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(this.scene, this.camera);

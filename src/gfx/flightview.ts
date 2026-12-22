@@ -34,6 +34,8 @@ export class FlightView {
   /** Compass bearing for the pad cameras: lit side, clear of the tower and not down the barrel of the flame trench. */
   private bestAz() { const sd = sunDir(this.f.mission.t0), sa = Math.atan2(dot(sd, this.f0.e), dot(sd, this.f0.n)), up = dot(sd, this.f0.u), vents = this.pad.vents.map(v => Math.atan2(v[0], -v[2])); let best = 1.6, bc = 1e9; const gap = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; let c = up > -0.1 ? Math.abs(gap(a, sa) - 0.85) * 0.8 : 0; c += Math.max(0, 1.15 - gap(a, Math.PI * 1.5)) * 2.4; for (const v of vents) c += Math.max(0, 0.95 - gap(a, v)) * 2.2; if (this.f.bodies.some(b => b.endText === 'Caught')) c += Math.max(0, 0.5 - gap(a, Math.PI / 2)) * 1.2; if (c < bc) { bc = c; best = a; } } return best - 0.45; }
 
+  /** Gets every shader ready before the clock starts, so that ignition and staging do not stutter. */
+  async warm() { for (const r of this.runs) if (r.b.engines.length && !r.plume) { r.plume = new PlumeSet(this.e, r.b); r.plume.root.visible = false; this.e.fx.add(r.plume.root); } for (const r of this.runs) for (const id of r.b.parts) { const g = this.model.parts[id]; if (g && !g.parent) r.g.add(g); } await this.e.warm(); }
   mainAt(t: number) { const m = this.f.bodies.filter(b => b.main); return m.find(b => t < b.t1) ?? m[m.length - 1]; }
   resolve(id: string, t: number): Body { if (id !== 'main') { const b = this.f.bodies.find(b => b.id === id); if (b && t >= b.t0 && t <= b.t1 + (b.end === 'burnup' || b.end === 'splash' ? 3 : 1e9)) return b; } return this.mainAt(t); }
   runOf(b: Body) { return this.runs.find(r => r.b === b)!; }
