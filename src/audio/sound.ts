@@ -1,4 +1,5 @@
 // Turns the numbers from ear.ts into something to hear. The noise and the voices it plays are in public/sound, made by tools/noise.py and tools/voices.py.
+import { asset } from '../app/files';
 import { axes, bangs, Bang, boomAt, cTo, heard, Jet, jets, Mic, Place, rest } from './ear';
 import { clamp, len, mul, R, smooth, sub, V3 } from '../sim/earth';
 import type { Body, Flight } from '../sim/types';
@@ -70,8 +71,8 @@ export class Sound {
   private aim(p: PannerNode, d: V3, k: number) { this.set(p.positionX, d[0], k); this.set(p.positionY, d[1], k); this.set(p.positionZ, d[2], k); }
 
   // ------------------------------------------------------------------------------------------ the shelf
-  private get(file: string) { return fetch(`${this.base}sound/${file}`).then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }); }
-  private async load() { try { this.index = await (await fetch(this.base + 'sound/sound.json')).json(); } catch { return; } for (const k of ['roar', 'crackle', 'rumble', 'hull', 'air'] as Loop[]) this.ask(k); const w = this.get('hits.mp3').then(a => Promise.all(Object.entries(this.index!.hits).map(async ([k, [o, n]]) => { this.hits[k] = await this.c!.decodeAudioData(a.slice(o, o + n)); }))).catch(() => {}); this.waits.push(w); }
+  private get(file: string) { return asset(`${this.base}sound/${file}`).then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }); }
+  private async load() { try { this.index = await (await asset(this.base + 'sound/sound.json')).json(); } catch { return; } for (const k of ['roar', 'crackle', 'rumble', 'hull', 'air'] as Loop[]) this.ask(k); const w = this.get('hits.mp3').then(a => Promise.all(Object.entries(this.index!.hits).map(async ([k, [o, n]]) => { this.hits[k] = await this.c!.decodeAudioData(a.slice(o, o + n)); }))).catch(() => {}); this.waits.push(w); }
   /** Settles when this flight can be heard from its first second. */
   async ready(comms: { fetch(): Promise<unknown> }) { if (!this.c || !this.on) return; await comms.fetch(); for (let n = -1; n !== this.waits.length;) { n = this.waits.length; await Promise.all(this.waits); } }
   period(k: Loop) { return this.index?.loops[k] ?? 8; }

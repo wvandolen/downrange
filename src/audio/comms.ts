@@ -1,4 +1,5 @@
 // Runs the mission control loop for the flight on screen: who speaks now, what they say, and the same in writing.
+import { asset } from '../app/files';
 import { Cue, house, script } from './script';
 import { line, Who, WHO } from './lines';
 import type { Sound } from './sound';
@@ -8,14 +9,14 @@ export interface Caption { role: Who; who: string; text: string }
 export class Comms {
   cues: Cue[] = []; private index: Index | null = null; private bytes = new Map<string, Promise<ArrayBuffer>>(); private packs: string[] = []; private tape = new Map<string, AudioBuffer | null>(); private said = new Set<Cue>(); private begun = new Set<Cue>(); private T0 = 0; private busy = 0; private beep = false; private f: Flight | null = null; private country = '';
   constructor(private base: string, private sound: Sound) { void this.table(); }
-  private table() { return fetch(this.base + 'sound/voice.json').then(r => r.json()).then(j => { this.index = j; if (this.f) this.write(); }).catch(() => {}); }
+  private table() { return asset(this.base + 'sound/voice.json').then(r => r.json()).then(j => { this.index = j; if (this.f) this.write(); }).catch(() => {}); }
   /** How long a line lasts. A fair guess does until the list is in. */
   private dur = (id: string) => { const [p, k] = id.split('.'); return this.index?.[p]?.[k]?.[2] ?? 0.4 + 0.058 * line(id).show.length; };
   private write() { this.cues = script(this.f!, this.country, this.dur); this.said.clear(); this.begun.clear(); this.T0 = 1e9; this.tape.clear(); }
   /** Writes the call sheet for a flight and sends for the voices it needs. */
   flight(f: Flight, country: string) { this.f = f; this.country = country; const h = house(f, country); this.packs = h.packs; this.beep = h.house === 'apollo' || h.house === 'shuttle'; this.write(); this.fetch(); }
   fetch() { if (!this.sound.c || !this.sound.on || !this.cues.length) return Promise.resolve(); return Promise.all(this.packs.map(p => this.pack(p))).then(() => {}, () => {}); }
-  private pack(p: string) { let b = this.bytes.get(p); if (!b) { b = fetch(`${this.base}sound/voice-${p}.mp3`).then(r => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); }); b.catch(() => this.bytes.delete(p)); this.bytes.set(p, b); } return b; }
+  private pack(p: string) { let b = this.bytes.get(p); if (!b) { b = asset(`${this.base}sound/voice-${p}.mp3`).then(r => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); }); b.catch(() => this.bytes.delete(p)); this.bytes.set(p, b); } return b; }
   /** Gets a line ready a few seconds before it is due. */
   private ready(id: string) { if (this.tape.has(id)) return; const [p, k] = id.split('.'), r = this.index?.[p]?.[k]; if (!r) return; this.tape.set(id, null); void this.pack(p).then(a => this.sound.decode(a.slice(r[0], r[0] + r[1]))).then(x => { this.tape.set(id, x); }).catch(() => this.tape.delete(id)); }
   /** Called for every picture. A line that should already have begun is never picked up halfway. */

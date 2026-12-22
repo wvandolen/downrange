@@ -1,0 +1,41 @@
+// The flame, measured: the whole of it beside a close look at one nozzle, and the numbers that go with them. All sizes are those of the flame in the picture.
+import type { FlightView } from '../gfx/flightview';
+import type { Cluster } from '../gfx/plume';
+import { cellFrom, Flame, flameR, jetR } from '../sim/exhaust';
+import { clamp, dot, mix, norm, smooth } from '../sim/earth';
+import type { Body, Fuel, State } from '../sim/types';
+import { fx, n0 } from './dom';
+import { hatch, Sheet } from './ink';
+/** Flat colours for the flame of each propellant: core, body, skin. */
+const TINT: Record<Fuel, [string, string, string]> = { methalox: ['#efeaff', '#ffc7a8', '#f58a55'], kerolox: ['#fff6df', '#ffcf5f', '#f0831f'], hydrolox: ['#f0f3ff', '#c9d2f2', '#e2b3a4'], solid: ['#fffaf0', '#ffdf93', '#f2a24b'], hypergol: ['#ffe9c8', '#f2ab62', '#c9703c'] };
+export interface Reading { c: Cluster; f: Flame; pa: number; names: string[]; /** how many groups like this one are burning */ of: number; /** from the nozzles to the ground, along the flame */ gap: number }
+/** The strongest flame of a body, or the one that was asked for by the name of its engine. */
+export function readFlame(fv: FlightView, b: Body, s: State, want = ''): Reading | null { const L = fv.flames(b); if (!L.length) return null; const names = [...new Set(L.map(c => c.name))], c = L.find(c => c.name === want) ?? L[0]; const down = -dot(s.ax, norm(s.p)), up = Math.max(0, s.alt - (b.cg - c.y) * -down); return { c, f: c.shape!, pa: s.pa, names, gap: down < -0.15 ? up / -down : 1e9, of: L.filter(x => x.name === c.name).length }; }
+export const metres = (v: number) => `${v < 0.995 ? fx(v, 2) : v < 9.95 ? fx(v, 1) : n0(v)} m`;
+const press = (p: number) => p > 999 ? `${fx(p / 1000, p < 9950 ? 1 : 0)} kPa` : p > 0.5 ? `${n0(p)} Pa` : 'nothing';
+export const firstSpot = (r: Reading) => cellFrom(r.f.jet, 0.5) * r.c.de, nextSpot = (r: Reading) => (cellFrom(r.f.jet, 1.5) - cellFrom(r.f.jet, 0.5)) * r.c.de;
+/** What rocket people call the state of the jet, and what it means. */
+export const flameState = (r: Reading): [string, string] => { const p = r.f.jet.pr; return p < 0.88 ? ['Overexpanded', 'The air squeezes the jet in.'] : p < 1.15 ? ['Matched', 'The jet has the pressure of the air.'] : p < 300 ? ['Underexpanded', 'The jet still swells after the nozzle.'] : ['Free expansion', 'Next to no air is left to hold it in.']; };
+export function flameRows(r: Reading): Record<string, string> {
+  const f = r.f, j = f.jet, n = r.c.noz; return { len: metres(f.length), wide: metres(f.wide), rim: metres(r.c.rim), open: `${fx(f.open, f.open < 9.95 ? 1 : 0)}° a side`, spots: j.spots < 1 ? 'none' : j.spots < 2 ? 'one' : String(j.spots), spot: j.spots ? `${metres(firstSpot(r))} down` : 'none', step: j.spots > 1 ? metres(nextSpot(r)) : '–', pe: press(n.p * clamp(r.c.each, 0.25, 1)), pa: press(r.pa), v: `${n0(n.v)} m/s`, mach: `Mach ${fx(n.M, 1)}`, T: `${n0(n.T - 273.15)} °C` };
+}
+const taper = (f: Flame, y: number) => 1 - (1 - f.vac) * smooth(0.58, 1.02, y / f.length) ** 1.4 * 0.93;
+/** `line` draws it as the console does, in hairlines; otherwise in flat colour. `dia` is the width of the rocket. */
+export function drawFlame(S: Sheet, r: Reading, line: boolean, dia: number) {
+  const T = S.tone, g = S.g, f = r.f, j = f.jet, de = r.c.de, W = S.w, H = S.h, cut = Math.round(W * (W > 330 ? 0.44 : 0.45)), foot = H - 7, bot = H - 27, tint = TINT[r.c.fuel], lab = { s: 13, w: 600, num: true } as const;
+  { // the whole flame
+    const L = f.length, room = 34, k = Math.min((bot - 26) / L, (cut - 8 - room) / (2 * f.wide * 1.04)), top = 26, cx = room + (cut - 8 - room) / 2, y = (m: number) => top + m * k, side = (q: number, to: number): [number, number][] => { const a: [number, number][] = [], b: [number, number][] = []; for (let i = 0; i <= 44; i++) { const m = L * to * i / 44, R = flameR(f, m) * taper(f, m / to) * q * k; a.push([cx + R, y(m)]); b.unshift([cx - R, y(m)]); } return [...a, ...b]; };
+    const bw = Math.max(4, dia / 2 * k); if (line) { g.fillStyle = hatch(g, T.dim, 5); g.fillRect(cx - bw, top - 14, bw * 2, 11); S.poly([[cx - bw, top - 16], [cx - bw, top - 3], [cx + bw, top - 3], [cx + bw, top - 16]], T.ink, 1); } else { g.fillStyle = T.ink; g.fillRect(cx - bw, top - 16, bw * 2, 13); g.fillRect(cx - Math.max(2, r.c.rim * k), top - 4, Math.max(4, r.c.rim * 2 * k), 4); }
+    if (line) { S.poly(side(1, 1), T.c, 1.4, undefined, true); g.setLineDash([2, 4]); S.poly(side(0.66, 0.86), T.dim, 1, undefined, true); S.poly(side(0.34, 0.62), T.dim, 1, undefined, true); g.setLineDash([]); } else for (const [q, to, c] of [[1, 1, tint[2]], [0.7, 0.84, tint[1]], [0.38, 0.56, tint[0]]] as const) { const gr = g.createLinearGradient(0, top, 0, y(L * to)); gr.addColorStop(0, c); gr.addColorStop(1, f.vac > 0.2 ? c + (f.vac > 0.7 ? '18' : '70') : c); S.poly(side(q, to), null, 0, gr, true); }
+    S.vl(cx, top, y(L) + 5, line ? T.dim : T.dim, [9, 3, 2, 3]); S.hl(top, 6, cx - r.c.rim * k - 3, T.rule); S.hl(y(L), 6, cx - 4, T.rule); S.dimV(17, top, y(L), metres(L), { ...lab, bg: T.face }); const ya = y(f.at), xr = cx + f.wide * k; S.hl(ya, cx, xr, T.ink); for (const x of [cx, xr]) S.vl(x, ya - 5, ya + 5, T.ink); const t = metres(f.wide), w = S.width(t, lab); S.text(t, clamp(xr + 5 + w > cut + 2 ? cx + (xr - cx) / 2 - w / 2 : xr + 5, 40, cut - w), xr + 5 + w > cut + 2 ? ya + 18 : ya + 4.5, { ...lab, bg: T.face }); S.text('Whole flame', 2, foot, { s: 13, col: T.dim });
+  }
+  { // one nozzle, close up
+    const x0 = cut + 8, room = 52, last = j.spots ? cellFrom(j, Math.min(2.5, j.spots - 0.5)) : 6, far = clamp(last + 0.55, 3, Math.max(3, j.reach)); let rm = 0.5; for (let i = 0; i <= 20; i++) rm = Math.max(rm, jetR(j, far * i / 20)); const k = Math.min((bot - 24) / (far + 0.98), (W - x0 - room) / (2 * rm)), cx = x0 + (W - x0 - room) / 2, lip = 24 + 0.98 * k, y = (m: number) => lip + m * k, end = Math.min(bot, y(far));
+    g.save(); g.beginPath(); g.rect(x0 - 6, 0, W - x0 + 6, bot + 1); g.clip(); const edge = (q: number): [number, number][] => { const a: [number, number][] = [], b: [number, number][] = []; for (let i = 0; i <= 70; i++) { const m = far * i / 70, R = jetR(j, m) * q * k; a.push([cx + R, y(m)]); b.unshift([cx - R, y(m)]); } return [...a, ...b]; }; const bell: [number, number][] = [], back: [number, number][] = []; for (let i = 0; i <= 14; i++) { const u = i / 14, R = 0.5 * mix(0.42, 1, Math.pow(u, 0.6)) * k; bell.push([cx + R, lip - 0.95 * k * (1 - u)]); back.unshift([cx - R, lip - 0.95 * k * (1 - u)]); }
+    if (!line) { const gr = g.createLinearGradient(0, lip, 0, end); gr.addColorStop(0, tint[1]); gr.addColorStop(1, tint[2] + (f.vac > 0.4 ? '30' : 'c0')); S.poly(edge(1), null, 0, gr, true); } else { S.poly(edge(1), T.c, 1.4); }
+    const N = Math.min(6, j.spots); for (let i = 0; i < N; i++) { const a = cellFrom(j, i), m = cellFrom(j, i + 0.5), b = cellFrom(j, i + 1); if (a > far) break; const V = (s: 1 | -1): [number, number][] => [[cx + s * jetR(j, a) * k * 0.98, y(a)], [cx, y(m)], [cx + s * jetR(j, b) * k * 0.98, y(b)]]; for (const s of [1, -1] as const) S.poly(V(s), line ? T.ink : tint[0], line ? 1 : 1.6); const w = Math.max(2.5, jetR(j, m) * k * 0.24); if (line) { S.line(cx - w, y(m), cx + w, y(m), T.ink, 3); } else { g.beginPath(); g.ellipse(cx, y(m) + 1.5, w, Math.max(2.2, w * 0.5), 0, 0, 7); g.fillStyle = '#fff'; g.fill(); } }
+    if (line) { S.poly([...bell, ...back], T.ink, 1.2, hatch(g, T.dim, 5)); } else S.poly([...bell, ...back], null, 0, T.ink, true); g.restore();
+    const xe = cx + 0.5 * k, yt = 12; S.vl(cx, yt - 3, Math.min(end, bot), T.dim, [9, 3, 2, 3]); S.vl(xe, yt - 5, lip - 2, T.rule); S.hl(yt, cx, xe, T.ink); S.vl(cx, yt - 4, yt + 4, T.ink); S.vl(xe, yt - 4, yt + 4, T.ink); S.text(metres(de / 2), xe + 6, yt + 4.5, lab);
+    const xd = Math.min(W - 24, cx + rm * k + 26), d1 = cellFrom(j, 0.5), d2 = cellFrom(j, 1.5); if (j.spots) { S.hl(lip, xe + 3, xd + 6, T.rule); S.hl(y(d1), cx + 5, xd + 6, T.rule); S.dimV(xd, lip, y(d1), metres(d1 * de), { ...lab, bg: T.face }); if (j.spots > 1 && y(d2) <= bot + 1) { S.hl(y(d2), cx + 5, xd + 6, T.rule); S.dimV(xd, y(d1), y(d2), metres((d2 - d1) * de), { ...lab, bg: T.face }); } } S.text(r.c.n > 1 ? 'One nozzle' : 'The nozzle', x0, foot, { s: 13, col: T.dim });
+  }
+}

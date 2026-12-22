@@ -1,7 +1,7 @@
 {
   "name": "downrange",
   "productName": "Downrange",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Rocket launches, past and coming, flown from their real pads.",
   "private": true,
   "type": "module",
@@ -13,11 +13,13 @@
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "app": "vite build && electron .",
-    "app:dist": "vite build && electron-builder --publish never"
+    "app:dist": "vite build && electron-builder --publish never",
+    "zip": "node tools/zip.mjs"
   },
   "license": "MIT",
   "devDependencies": {
     "@types/three": "^0.188.0",
+    "astronomy-engine": "^2.1.19",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "three": "^0.188.0",

@@ -1,12 +1,12 @@
 name: Desktop builds
-# Builds the Mac, Windows and Linux apps. Start it from the Actions tab ("Run workflow"), or push a tag such as v0.1.0.
+# Builds the zip that runs in any browser, and the Mac, Windows and Linux apps. Start it from the Actions tab ("Run workflow"), or push a tag such as v0.1.0.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       release:
-        description: Put the apps on the releases page
+        description: Put the zip and the apps on the releases page
         type: boolean
         default: true
 permissions:
@@ -28,6 +28,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "Downrange $TAG" --generate-notes
+  zip:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run zip
+      - name: Attach to the release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" release/*-any-computer.zip --clobber
+      - name: Keep for a day
+        if: env.RELEASE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: downrange-any-computer
+          path: release/*-any-computer.zip
+          if-no-files-found: error
+          retention-days: 1
   app:
     needs: prepare
     strategy:

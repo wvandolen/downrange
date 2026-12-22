@@ -1,6 +1,6 @@
 # Downrange
 
-Fly rocket launches, past and coming, from their real pads, under the right sun and sky.
+Fly rocket launches, past and coming, from their real pads, under the right sun and sky. Then follow them to the Moon and through the solar system.
 
 ![A departures board of launches beside the Earth](docs/board.jpg)
 
@@ -10,6 +10,8 @@ Fly rocket launches, past and coming, from their real pads, under the right sun 
 | ![Shock diamonds under Super Heavy during its landing burn](docs/diamonds.jpg) | ![Ship re-entering with a glowing heat shield](docs/re-entry.jpg) |
 | ![Delta IV Heavy lifting off at night](docs/night.jpg) | ![Rockets side by side, all to the same scale](docs/line-up.jpg) |
 | ![The operator's console with the flight as a moving line drawing](docs/operator.jpg) | ![Satellites leaving Starship through the slot in its side](docs/deploy.jpg) |
+| ![The Moon with every landing marked, and Apollo 15 at Hadley Rille](docs/moon.jpg) | ![Thirty thousand satellites round the Earth](docs/satellites.jpg) |
+| ![Saturn and its moons](docs/saturn.jpg) | ![Dimension lines on the flame of Super Heavy](docs/plume.jpg) |
 
 ## What is in it
 
@@ -21,11 +23,16 @@ Fly rocket launches, past and coming, from their real pads, under the right sun 
 - **Telemetry**: speed in km/h, mph, knots, m/s and Mach, altitude, engines lit, propellant, air load, felt weight, orbit, and estimated skin temperature from nose to engine bay.
 - **Sound from where the camera stands.** Three miles out the roar arrives fifteen seconds late and drops in pitch as the rocket runs away. Boosters that come home bring their sonic booms with them. On board you hear the hull shake; outside, above the air, a mutter or nothing at all.
 - **Mission control** calls the flight as it happens, in the words of each control room, with captions.
+- **The Moon** as a globe you can turn and zoom: 129 missions flown, those at work today and those announced, landings marked where they stand, launches ready to fly, and 9,032 official names of craters, seas, mountains and valleys.
+- **The solar system** in one picture without a cut, from Neptune down to a single satellite: 33,174 satellites, rocket stages and pieces of debris round the Earth, 28,402 asteroids and comets, 461 moons, and 69 probes on the paths they really flew. Tap anything to see what it is, where it is now and how fast it goes. The clock runs forwards and backwards, to eclipses, the pass of Apophis in 2029 or the return of Halley in 2061.
+- **The flame, measured**: length, radius, opening angle, shock diamonds and the state of the gas, in a drawing beside the picture and as dimension lines on the flame itself.
 - **Operator mode**: a console for the same flight. The camera draws in lines, a cut-open rocket shows its tanks running down, and every chart, map and lamp is fed by the simulation.
 - **Four looks**: light, dark, operator, or automatic, which goes dark with your device and at night launches.
 - **Your flight**: pick a rocket, a site, a payload and an orbit, and see if it gets there.
 
 ## Run it
+
+**Any computer, nothing to install.** Download `Downrange-…-any-computer.zip` from the [releases page](../../releases), extract it and open `index.html`. It runs from the folder in Chrome, Edge, Firefox or Safari, without internet. Phones cannot open a folder like that, but the folder works on any web host.
 
 **Desktop app.** Download a build from the [releases page](../../releases) if there is one. The apps are not signed, so the first start needs a yes: on a Mac open System Settings, Privacy & Security, and choose Open Anyway; on Windows choose More info, then Run anyway.
 
@@ -37,6 +44,7 @@ cd downrange
 npm install
 npm run dev      # in the browser, at http://localhost:5199
 npm run app      # in its own window
+npm run zip      # makes the zip that runs from a folder
 ```
 
 It needs WebGL 2. The picture quality is chosen from your graphics card and can be changed during a flight.
@@ -57,6 +65,19 @@ It needs WebGL 2. The picture quality is chosen from your graphics card and can 
 | Hide everything but the picture | `H` |
 | Sound off and on | `M` |
 | Loudness, captions, silence in space, headphones | The speaker |
+| Dimension lines on the flame | The ruler |
+
+On the Moon and in the solar system:
+
+| | |
+|---|---|
+| Turn, zoom | Drag, scroll or pinch |
+| Slide sideways | Shift-drag, right-drag or two fingers |
+| Learn about a thing | Tap it, or search for it |
+| Go to it | Tap it twice |
+| Slower and faster, also backwards | `[` and `]` |
+| Stop the clock, back to now | Space, `N` |
+| Another date | Tap the date |
 
 ## How it works
 
@@ -68,6 +89,8 @@ So is the sound. For a camera on the ground the app works out when the noise tha
 
 The Earth is a single shader: scattering in the air from precomputed tables, clouds marched as a volume, coastlines from vector data near each pad, city lights at night, and the Sun, Moon and stars where they were at that moment.
 
+The solar system has no scale tricks. Places are worked out in double precision round the Sun and handed to the graphics card relative to the eye, so a satellite and a planet fit in one picture. Every satellite and asteroid runs along its own orbit on the graphics card. Worlds are not made of triangles; each pixel asks where its line of sight meets the ball, which also gives eclipses and the shadows of rings.
+
 ### How far to trust it
 
 - Vehicle figures are rounded public numbers. Expect plausible, not exact.
@@ -75,6 +98,10 @@ The Earth is a single shader: scattering in the air from precomputed tables, clo
 - Skin temperature is an estimate from textbook heating formulas at eight points.
 - When a spacecraft separates and opens its wings is on record for some flights. For the rest it is a typical time.
 - What mission control says is written for this app, after the way each control room talks. It is no recording, and the voices are synthetic. Crews who did not come home are given no lines.
+- Satellites move on orbits of 22 December 2026, or of 5 August 2026 for dead ones and debris. On that day the ones checked against the standard model were within 20 km, or a few hundred for very long orbits. The further the clock is from it, the less their places mean.
+- Asteroids and comets go round on simple ellipses that ignore the pull of the planets. Halley and Apophis are set to meet the published dates.
+- Plans for the Moon are those of December 2026. They will slip.
+- The size of a flame is that of the flame on the screen, which is drawn by the same formulas. A real one has no sharp end.
 - Weather is invented. Launch failures are flown as planned, not as they ended.
 
 ## Where things are
@@ -82,16 +109,17 @@ The Earth is a single shader: scattering in the air from precomputed tables, clo
 ```
 src/sim    flight dynamics, atmosphere, heating
 src/gfx    Earth, clouds, flames, smoke, rockets, pads, cameras
+src/space  the Moon and the solar system: orbits, worlds, swarms, the travelling eye
 src/ui     board, line map, instruments, signs
 src/data   vehicles, missions, sites, schedule
 src/audio  what the camera hears, the mixing desk, mission control's lines and cues
 src/app    loading, archive, main loop
 tools      scripts that built public/ from open data
 electron   desktop window
-tests      flies missions and checks them against real timelines
+tests      flies missions and checks them against real timelines, and the sky against known dates
 ```
 
-`npm test` flies every curated mission, the schedule and a slice of the archive. With the dev server running and `playwright-core` installed, `node tools/scan.mjs starship-16` plays a flight frame by frame in Chrome and reports frames that go dark for no reason; `node tools/film.mjs` does the same with the page as it is shown, while it changes size and the phone turns. `node tools/listen.mjs falcon-heavy-1 448 500` writes a flight's sound to a WAV file. `npm run app:dist` builds an installer for the machine you are on. To build all three on GitHub, open the Actions tab, choose Desktop builds and press Run workflow. The apps land on the releases page.
+`npm test` flies every curated mission, the schedule and a slice of the archive. With the dev server running and `playwright-core` installed, `node tools/scan.mjs starship-16` plays a flight frame by frame in Chrome and reports frames that go dark for no reason; `node tools/film.mjs` does the same with the page as it is shown, while it changes size and the phone turns. `node tools/listen.mjs falcon-heavy-1 448 500` writes a flight's sound to a WAV file. `npm run app:dist` builds an installer for the machine you are on. To build all three on GitHub together with the zip, open the Actions tab, choose Desktop builds and press Run workflow. They land on the releases page.
 
 ## Credits
 
