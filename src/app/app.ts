@@ -17,6 +17,8 @@ import { loadLog, Log, missionOfRow, missionOfUp } from './archive';
 import { padOf, prepare, Site, SMAP } from './load';
 import { Sound } from './sound';
 const store = { get(k: string) { try { return localStorage.getItem('downrange.' + k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem('downrange.' + k, v); } catch { /* private window */ } } };
+/** Time warp past the ascent is easiest to follow from above. */
+const WARP: Shot = { mode: 'map', focus: 'main', az: 90, el: 6, d: 1.6 };
 const nextFrame = () => new Promise<void>(r => requestAnimationFrame(() => setTimeout(r, 0)));
 export class App {
   e!: Engine; over!: Overlay; board!: Board; ui!: FlightUI; sound = new Sound(); log: Log | null = null; mode: 'board' | 'flight' = 'board'; private canvas = h('canvas', { id: 'gl' }); private sign: HTMLElement | null = null; private puffs: THREE.Texture[] = [];
@@ -101,7 +103,7 @@ export class App {
     const e = this.e; if (this.mode === 'board') { this.outline(0.34); const v = this.globeView(dt); e.setView(v, now / 1000); e.render(); this.over.begin(); this.over.globe(this.selSite, this.track, this.trackC); return; }
     const fv = this.fv; if (!fv) return; const f = fv.f; if (this.playing) { const a = this.T; this.T = Math.min(f.tEnd, this.T + dt * this.rate); if (this.T >= f.tEnd) this.playing = false; // slow back down for a stop instead of rushing past it
       if (this.rate > 5) { const n = this.ui.nextOf(a); if (n && a < n.t - 5 && this.T > n.t - 5) { this.T = n.t - 5; this.rate = 1; } } for (const x of f.events) if (x.t > a && x.t <= this.T && /^(sep|strapsep|fairing)/.test(x.id)) this.sound.thud(0.8); }
-    const T = this.T, sh = this.cam === 'auto' ? fv.shotAt(T) : this.shot, asp = this.rect.w / this.rect.h; let v = fv.viewFor(sh, T, f.mission.t0 + T, asp); this.shake = mix(this.shake, sh.mode === 'onboard' ? 0.35 * smooth(0, 1, fv.lastLight / 2e4) : fv.shake, 0.2); if (this.shake > 0.004 && this.playing) { const a = this.shake * v.fov * 0.00011, n = now * 0.001, r = cross(v.fwd, v.up); v = { ...v, fwd: norm(add(add(v.fwd, r, a * (Math.sin(n * 53) + Math.sin(n * 91.3))), v.up, a * (Math.sin(n * 61.7) + Math.sin(n * 113.1)))) }; }
+    const T = this.T, sh = this.cam !== 'auto' ? this.shot : this.rate >= 25 && T > f.mainEnd ? WARP : fv.shotAt(T), asp = this.rect.w / this.rect.h; let v = fv.viewFor(sh, T, f.mission.t0 + T, asp); this.shake = mix(this.shake, sh.mode === 'onboard' ? 0.35 * smooth(0, 1, fv.lastLight / 2e4) : fv.shake, 0.2); if (this.shake > 0.004 && this.playing) { const a = this.shake * v.fov * 0.00011, n = now * 0.001, r = cross(v.fwd, v.up); v = { ...v, fwd: norm(add(add(v.fwd, r, a * (Math.sin(n * 53) + Math.sin(n * 91.3))), v.up, a * (Math.sin(n * 61.7) + Math.sin(n * 113.1)))) }; }
     this.outline(sh.mode === 'map' ? 0.42 : 0); e.setView(v, T); fv.update(T, v); e.render(); this.over.begin(); this.over.flight(T, sh.mode, this.clean); if (!this.clean) this.ui.update(T, { playing: this.playing, rate: this.rate, cam: this.cam, subject: this.subject, now });
     if (this.sound.on) { const b = fv.focusBody, s = fv.focusState, d = len(sub(s.p, v.pos)), tl = T - Math.min(40, d / 335), aboard = sh.mode === 'onboard', sb = stateAt(b, tl); void sb; const thr = this.ui.thrust(tl < b.t0 ? fv.mainAt(tl) : b, aboard ? T : tl, s.pa) / 1000; this.sound.update({ level: thr, dist: d, pa: aboard ? s.pa : Math.min(s.pa, 101325), q: s.q, aboard, live: this.playing && this.rate <= 5 && sh.mode !== 'map' }); }
   }
