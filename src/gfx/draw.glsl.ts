@@ -3,7 +3,7 @@ import { ATMO, HEAD, NOISE } from './chunks';
 import { VIEW } from './planet.glsl';
 export const DRAW = HEAD + ATMO + NOISE + VIEW + /* glsl */`
 out vec4 o;
-uniform sampler2D uScene,uDepth,tFx,tB0,tB1,uCoast,uHeight,uPatchI,uPatchO; uniform float uFar,uExp,uW,uHasPatch,uTexK,uTime,uCloudK; uniform vec3 uSE,uSN,uCamL,uInk,uDim,uCol,uMoonDir,uSunS; uniform vec2 uHalf,uRange;
+uniform sampler2D uScene,uDepth,tFx,tB0,tB1,uCoast,uHeight,uPatchI,uPatchO; uniform float uFar,uExp,uW,uHasPatch,uTexK,uCloudK; uniform vec3 uSE,uSN,uCamL,uInk,uDim,uCol,uMoonDir,uSunS; uniform vec2 uHalf,uRange;
 float lin(vec2 u){return exp2(textureLod(uDepth,u,0.).r*log2(uFar+1.))-1.;}
 // a line of even width where v passes through zero, whatever the slope of v
 float ln(float v,float w){float g=max(fwidth(v),1e-9); return 1.-smoothstep(w*.5-.5,w*.5+.5,abs(v)/g);}
@@ -22,7 +22,7 @@ void main(){
   float whole=min(1.,c.a*1.25); if(whole<.999){
     float mu=dot(d,uUp), r0=R+uH, bb=r0*mu, cc=uH*(2.*R+uH), D=bb*bb-cc, imp=r0*sqrt(max(0.,1.-mu*mu))-R; bool hit=mu<0.&&D>=0.; float fi=max(fwidth(imp),1e-6); vec3 g=vec3(0.);
     if(mu<0.) { g+=uInk*.95*lnG(imp,fi,w*1.15); // the limb, then the top of the weather, the ozone layer and the edge of space
-      { float up=step(0.,imp); if(uH>16.) g+=uDim*.8*lnG(imp-12.,fi,w)*up; if(uH>60.) g+=uDim*.6*lnG(imp-50.,fi,w)*up; if(uH>104.){ float dash=step(.42,fract(atan(dot(d,uSE),dot(d,uSN))*90.)); g+=uDim*lnG(imp-100.,fi,w)*up*dash; } } }
+      { float up=step(0.,imp); if(uH>16.) g+=uDim*.8*lnG(imp-12.,fi,w)*up*smoothstep(3.,7.,12./fi/w); if(uH>60.) g+=uDim*.6*lnG(imp-50.,fi,w)*up*smoothstep(3.,7.,38./fi/w); if(uH>104.){ float dash=step(.42,fract(atan(dot(d,uSE),dot(d,uSN))*90.)); g+=uDim*lnG(imp-100.,fi,w)*up*dash*smoothstep(3.,7.,50./fi/w); } } }
     if(hit){
       float tg=cc/(-bb+sqrt(D)), cv=max(.02,-mu*1.); vec3 n=normalize(uUp*r0+d*tg); cv=max(.02,-dot(d,n)); float fp=tg*uPix/sqrt(max(cv,.05)), edge=smoothstep(.03,.2,cv), cs=dot(n,uSun); vec2 uv=llUV(n);
       vec2 ll=vec2(atan(n.y,n.x),asin(clamp(n.z,-1.,1.)))*57.29578; float cl=max(.12,sqrt(max(0.,1.-n.z*n.z))), gd=fp/111.2; float gr=0.;
