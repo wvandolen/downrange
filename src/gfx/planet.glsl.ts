@@ -27,6 +27,7 @@ vec3 flatCloud(vec3 p,vec3 n,float fp,out float a){
   vec3 nn=normalize(n-(e*g1+t*g2)*.55); float cs=dot(n,uSun); float l=sat(dot(nn,uSun)*.8+.2*sat(cs*4.));
   return uE0*sunT(5.,cs)*l*mix(.2,.29,m)+skyIrr(5.,cs)*.24+uE0*vec3(.0001,.00013,.0002)*(.3+max(0.,dot(n,uMoonDir)));
 }
+float lamps(vec2 q,float s,float fp,float dn){ vec2 c=floor(q/s), f=fract(q/s)-.5; float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); vec2 j=(vec2(fract(h*57.31),fract(h*91.73))-.5)*.6; float w=max(.085,fp/s*.75), avg=dn*.022; float k=step(1.-dn,h)*exp(-dot(f-j,f-j)/(w*w))*.0072/(w*w)*(.5+fract(h*33.7)); return mix(k,avg,smoothstep(.35,.9,fp/s)); }
 vec3 surface(vec3 d,float t,vec3 n,float cs){
   vec3 p=d*t; float cv=max(.02,-dot(d,n)); float fpx=t*uPix; float fp=fpx/sqrt(max(cv,.06));
   vec2 uv=llUV(n); float lon=max(.2,sqrt(1.-n.z*n.z));
@@ -85,7 +86,8 @@ vec3 surface(vec3 d,float t,vec3 n,float cs){
   }
   col=mix(wat,lnd,land);
   // lights at night
-  float nt=smoothstep(.06,-.09,cs); if(nt>0.){ float L=textureLod(uNight,uv,lodG).r; float gn=.35+1.3*smoothstep(.35,.9,a3.b*.5+a4.b*.5); float far=smoothstep(.4,3.,fp); L=(pow(L,1.8)*1.5+L*.12)*mix(gn,1.,far); col+=land*nt*L*mix(vec3(1.,.6,.28),vec3(1.,.84,.6),sat(L*1.6))*.3*uGlow*mix(.02,1.,smoothstep(.02,.35,fp)); col+=urb*wI*land*nt*vec3(1.,.72,.42)*.012*smoothstep(.55,.9,a5.b+a6.b*.3); }
+  float nt=smoothstep(.06,-.09,cs); if(nt>0.){ float L=textureLod(uNight,uv,lodG).r; float gn=.35+1.3*smoothstep(.35,.9,a3.b*.5+a4.b*.5); float far=smoothstep(.4,3.,fp); L=(pow(L,1.8)*1.5+L*.12)*mix(gn,1.,far); col+=land*nt*L*mix(vec3(1.,.6,.28),vec3(1.,.84,.6),sat(L*1.6))*.3*uGlow*smoothstep(.5,2.6,fp);
+    float nr=1.-smoothstep(.6,2.2,fp); if(nr>0.){ float dn=sat(L*1.5)*smoothstep(.38,.62,a3.r*.5+a2.r*.5+L*.35); vec2 q=mat2(.92,.39,-.39,.92)*loc; col+=land*nt*nr*(lamps(q,.075,fp,dn*.55)*vec3(1.,.62,.3)*.55+lamps(q+3.3,.31,fp,dn*.5)*vec3(1.,.88,.7)*1.5+lamps(q*1.07+7.7,1.15,fp,dn*dn*.8)*vec3(1.,.72,.42)*2.6)*1.5*uGlow; } col+=urb*wI*land*nt*vec3(1.,.72,.42)*.012*smoothstep(.55,.9,a5.b+a6.b*.3); }
   // light thrown on the ground by the engines
   if(uFire.w>0.){ vec3 q3=p-uFire.xyz; float r2=dot(q3,q3)+.0004; vec3 al=mix(vec3(.03),mix(uPal[0],vec3(.2),.4),land); col+=al*uFireC*uFire.w*max(.0,dot(normalize(-q3),n)*.9+.1)/r2; }
   if(uFlood.w>0.){ vec3 q3=p-uFlood.xyz; float r2=dot(q3,q3)+.0009; vec3 al=mix(vec3(.03),mix(uPal[0],vec3(.2),.5)*(.8+.4*a5.r),land); col+=al*vec3(1.,.93,.84)*uFlood.w*max(0.,dot(normalize(-q3),n))/r2; }
