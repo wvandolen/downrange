@@ -102,7 +102,7 @@ export class App {
   /** Buttons that go with the waves. */
   private tide() { this.desk.surf(this.surf, this.sound.vol.rocket < 0.02 && this.sound.on); }
   /** Turns the engines down to nothing, or back up to where they were. */
-  private ring() { const S = this.sound, off = S.vol.rocket >= 0.02 || !S.on; if (off) { if (S.vol.rocket >= 0.02) this.loud = S.vol.rocket; S.vol = { ...S.vol, rocket: 0 }; if (!(S.on && S.open)) this.mute(true); if (!this.surf) { this.surf = true; store.set('waves', '1'); } } else S.vol = { ...S.vol, rocket: this.loud }; store.set('vol', Object.values(S.vol).join()); S.levels(); this.tide(); }
+  private ring() { const S = this.sound, off = S.vol.rocket >= 0.02 || !S.on; if (off) { if (S.vol.rocket >= 0.02) this.loud = S.vol.rocket; S.vol = { ...S.vol, rocket: 0 }; if (!(S.on && S.open)) this.mute(true); if (!this.surf) { this.surf = true; store.set('waves', '1'); } S.bells = true; store.set('bells', '1'); } else S.vol = { ...S.vol, rocket: this.loud }; store.set('vol', Object.values(S.vol).join()); S.levels(); this.tide(); if (off && !this.field.bells.some(b => b.t > this.T - 2 && b.t < this.T + 3)) setTimeout(() => S.ding(), 120); }
   private loud = 0.7;
   // what blows up
   private cmds: { t: number; id: string }[] = []; private bangs: Wave[] = [];

@@ -12,6 +12,7 @@ Fly rocket launches, past and coming, from their real pads, under the right sun 
 | ![The operator's console with the flight as a moving line drawing](docs/operator.jpg) | ![Satellites leaving Starship through the slot in its side](docs/deploy.jpg) |
 | ![The Moon with every landing marked, and Apollo 15 at Hadley Rille](docs/moon.jpg) | ![Thirty thousand satellites round the Earth](docs/satellites.jpg) |
 | ![Saturn and its moons](docs/saturn.jpg) | ![Dimension lines on the flame of Super Heavy](docs/plume.jpg) |
+| ![The push of Starship's ignition running out over Starbase as a see-through dome](docs/waves.jpg) | ![A blast wave over a launch pad, with its pressure and what it does to buildings](docs/blast.jpg) |
 
 ## What is in it
 
@@ -27,6 +28,8 @@ Fly rocket launches, past and coming, from their real pads, under the right sun 
 - **The solar system** in one picture without a cut, from Neptune down to a single satellite: 33,174 satellites, rocket stages and pieces of debris round the Earth, 28,402 asteroids and comets, 461 moons, and 69 probes on the paths they really flew. Tap anything to see what it is, where it is now and how fast it goes. The clock runs forwards and backwards, to eclipses, the pass of Apophis in 2029 or the return of Halley in 2061.
 - **The flame, measured**: length, radius, opening angle, shock diamonds and the state of the gas, in a drawing beside the picture and as dimension lines on the flame itself.
 - **Operator mode**: a console for the same flight. The camera draws in lines, a cut-open rocket shows its tanks running down, and every chart, map and lamp is fed by the simulation.
+- **Pressure waves**, for the operator's eyes only. Every ignition, sonic boom and blast runs out from its source as a thin sphere at the speed of the real shock, with pressure, distance and speed written beside it, and leaves rings where it drops below round numbers. Turn the engines down to nothing and each ring strikes a bell as the wave goes through it.
+- **Explosions.** A destruct button on every flight without a crew, and eight launches that end where the real ones did. The fireball, the scraps of hull and the circles of damage follow from what was left in the tanks.
 - **Four looks**: light, dark, operator, or automatic, which goes dark with your device and at night launches.
 - **Your flight**: pick a rocket, a site, a payload and an orbit, and see if it gets there.
 
@@ -61,6 +64,8 @@ It needs WebGL 2. The picture quality is chosen from your graphics card and can 
 | Slower and faster | `[` and `]` |
 | Cameras | `1` to `7`, or double-tap for the automatic one |
 | Operator mode | `O` |
+| Pressure waves on the picture | The Waves button in operator mode |
+| Bells for the waves, destruct | The Waves tab in operator mode |
 | Look and picture quality | The half-black circle |
 | Hide everything but the picture | `H` |
 | Sound off and on | `M` |
@@ -85,7 +90,9 @@ The whole flight is worked out before it is shown. The simulator integrates each
 
 Everything on screen, from smoke to engine flames to the pelicans over the pad, is a function of mission time. That is why you can scrub backwards.
 
-So is the sound. For a camera on the ground the app works out when the noise that arrives now left the engines, which gives the delay and the falling pitch; how loud it is follows from thrust, exhaust speed, distance, thin air and the angle to the jet. The roar and crackle are computed noise, not recordings of real launches. Mission control has 454 lines, each hung on something in the simulation, so a rocket you made up gets a call sheet too.
+So is the sound. For a camera on the ground the app works out when the noise that arrives now left the engines, which gives the delay and the falling pitch; how loud it is follows from thrust, exhaust speed, distance, thin air and the angle to the jet. The roar and crackle are computed noise, not recordings of real launches. Mission control has 464 lines, each hung on something in the simulation, so a rocket you made up gets a call sheet too.
+
+Pressure waves come from the same flight. The push of an ignition follows from how fast the gas arrives, a sonic boom from the length, speed and height of what makes it, and a blast from the propellant on board, counted as TNT. Each wave is one see-through sphere that a shader draws over the finished picture, cut off by the ground and by whatever stands in front of it. When something blows up, the rest of the flight is worked out again from that second, and undoing it puts the old one back.
 
 The Earth is a single shader: scattering in the air from precomputed tables, clouds marched as a volume, coastlines from vector data near each pad, city lights at night, and the Sun, Moon and stars where they were at that moment.
 
@@ -102,7 +109,9 @@ The solar system has no scale tricks. Places are worked out in double precision 
 - Asteroids and comets go round on simple ellipses that ignore the pull of the planets. Halley and Apophis are set to meet the published dates.
 - Plans for the Moon are those of December 2026. They will slip.
 - The size of a flame is that of the flame on the screen, which is drawn by the same formulas. A real one has no sharp end.
-- Weather is invented. Launch failures are flown as planned, not as they ended.
+- Pressures are estimates from short formulas, good to about a factor of two. The share of the propellant that goes off like TNT is anyone's guess: here it is 10 percent for liquids that mix on the pad and half of that in flight. A real wave is also bent by wind and warm air.
+- Of the launches that failed, eight end where the real ones did: at the right second and for the right reason, at the height the simulated rocket has by then. None of them had anybody on board or hurt anyone. All others are flown as planned.
+- Weather is invented.
 
 ## Where things are
 

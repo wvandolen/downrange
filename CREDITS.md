@@ -31,4 +31,8 @@ The models of satellites and probes are simple shapes drawn for this app, and th
 
 The flame is measured with textbook gas dynamics: the state of the gas at the nozzle follows from thrust, specific impulse, nozzle size and flame temperature, the first shock cell from the crossing of the Mach lines, and in thin air from the Mach disk formula of Lewis and Carlson (1964).
 
+Blast waves follow the formula of Kinney and Graham, *Explosive Shocks in Air* (1985). The size and life of a fireball come from Gayle and Bransford, *Size and Duration of Fireballs from Propellant Explosions*, NASA TM X-53314 (1965), and what a pressure does to buildings from the [table of overpressures](https://response.restoration.noaa.gov/node/371) of NOAA. Sonic booms use Carlson's simplified method, NASA TP-1122 (1978). The noise of a launch is set against what Brigham Young University measured at Starbase: Gee and others (2024), Hart and others (2026).
+
+How the eight lost launches ended is told after the inquiry board of Ariane 501, the accident board of Titan IV A-20, NASA's safety office on GPS IIR-1, and what the launch companies and the press reported about the others.
+
 Air scattering follows the approach of Sébastien Hillaire, *A Scalable and Production Ready Sky and Atmosphere Rendering Technique* (2020). The atmosphere model is the US Standard Atmosphere, 1976.
