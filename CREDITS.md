@@ -2,7 +2,7 @@
 
 | What | From | Licence |
 |---|---|---|
-| Launch log, `public/data/launches.json` | [General Catalog of Artificial Space Objects](https://planet4589.org/space/gcat/), Jonathan C. McDowell, by way of [rocket-launches](https://github.com/TristanHotham/rocket-launches) by Tristan Hotham | CC BY 4.0; repository MIT. Regrouped and shortened for this app |
+| Launch log, `public/data/launches.json` | Data from GCAT (J. McDowell, [planet4589.org/space/gcat](https://planet4589.org/space/gcat)), by way of [Up and down](https://maps.tristanhotham.com/rocket-launches/) by Tristan Hotham | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shortened and regrouped for this app |
 | Coastlines, lakes and rivers, `public/data/coast`, `public/tex/coast_*` | GSHHG by Paul Wessel and Walter H. F. Smith, by way of [basemap-data-hires](https://pypi.org/project/basemap-data-hires/) | LGPL 3 or later |
 | Towns, airfields, lakes and country outlines | [Natural Earth](https://www.naturalearthdata.com/) | Public domain |
 | Earth by day and night, cloud cover, relief, `public/tex` | NASA Visible Earth and Black Marble, by way of [threejs-earth](https://github.com/franky-adl/threejs-earth) | NASA imagery, free to use |
