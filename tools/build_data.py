@@ -157,7 +157,7 @@ if 'stars' in WHAT:
         a.append([ra % 360, de, float(f['properties']['mag']), float(bv)])
     a = np.array(a); a = a[np.argsort(a[:, 2])]
     q = np.stack([a[:, 0] / 360 * 65535, (a[:, 1] + 90) / 180 * 65535, (a[:, 2] + 2) * 4000, (np.clip(a[:, 3], -0.4, 2.2) + 0.4) * 20000], 1).round().clip(0, 65535).astype('<u2')
-    q.tofile(OUT + '/data/stars.bin'); print('stars', len(q))
+    import base64; json.dump({'n': len(q), 'd': base64.b64encode(q.tobytes()).decode()}, open(OUT + '/data/stars.json', 'w')); print('stars', len(q))
 
 # ---------------------------------------------------------------- country outlines for the globe
 if 'world' in WHAT:

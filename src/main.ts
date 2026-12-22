@@ -1,3 +1,4 @@
 import './ui/style.css';
 import { App } from './app/app';
-void new App(document.body, import.meta.env.BASE_URL).start();
+const app = new App(document.body, import.meta.env.BASE_URL), hot = (window as any).claude?.hot;
+if (hot?.ready) hot.ready((d: any) => app.start(d ?? {})); else void app.start(hot?.data ?? {});

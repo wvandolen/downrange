@@ -11,7 +11,7 @@ import { Site, SITES } from '../app/load';
 export class Overlay {
   root = h('div', { id: 'over' }); cv = h('canvas'); g = this.cv.getContext('2d')!; w = 1; h = 1; private d = 1; private q = new THREE.Quaternion(); private v = new THREE.Vector3();
   private tags: { e: Ev; p: V3; el: HTMLElement }[] = []; private names: { b: Body; el: HTMLElement; s: HTMLElement }[] = []; private pins: { s: Site; up: V3; el: HTMLElement; n: number; big: boolean }[] = []; private fv?: FlightView; private home?: HTMLElement; col = '#f3691b';
-  constructor(private e: Engine) { this.root.append(this.cv); }
+  constructor(public e: Engine) { this.root.append(this.cv); }
   resize(w: number, hh: number) { this.w = w; this.h = hh; this.d = Math.min(2, devicePixelRatio || 1); this.cv.width = Math.round(w * this.d); this.cv.height = Math.round(hh * this.d); }
   /** Screen position of a point in Earth-fixed metres, or null when it is behind the camera. */
   project(p: V3): [number, number, number] | null { const c = this.e.camera, r = sub(p, this.e.view.pos); this.v.set(...r).applyQuaternion(this.q); const z = -this.v.z; if (z <= 0) return null; const t = Math.tan(c.fov * Math.PI / 360); return [(this.v.x / z / (t * c.aspect) * 0.5 + 0.5) * this.w, (0.5 - this.v.y / z / t * 0.5) * this.h, z]; }
