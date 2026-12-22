@@ -3,6 +3,11 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 #define PI 3.14159265
 const float R=6371.0, RT=6471.0;
+// Infinity and not-a-number, told by their bits. Phone GPU compilers may assume isnan() never happens and drop it; one such pixel turns the whole picture black by way of the glow.
+bool bad(float x){return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u;}
+float ok(float x){return bad(x)?${(globalThis as any).__bad ? '5.9e4' /* tools/scan.mjs counts these */ : '0.'}:clamp(x,0.,6e4);}
+vec3 ok(vec3 c){return vec3(ok(c.r),ok(c.g),ok(c.b));}
+vec4 okA(vec3 c,float a){return vec4(ok(c),bad(a)?0.:clamp(a,0.,1.));}
 `;
 export const ATMO = /* glsl */`
 uniform sampler2D uTrans, uMS, uIrr;

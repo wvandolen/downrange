@@ -118,11 +118,11 @@ vec4 clouds(float a){ // smooth upscale of the smaller cloud image, never mixing
   return s/w;
 }
 void main(){
-  vec4 sc=textureLod(uScene,vUv,0.); float tg; vec3 c=vec3(0.); if(sc.a<.999) c=planet(rayDir(vUv),tg); c=sc.rgb+c*(1.-sc.a);
-  vec4 cl=clouds(sc.a); o=vec4(max(vec3(0.),cl.rgb+cl.a*c),1.);
+  vec4 sc=textureLod(uScene,vUv,0.); float tg; vec3 c=vec3(0.); if(sc.a<.999) c=planet(rayDir(vUv),tg); c=ok(sc.rgb)+ok(c)*(1.-sc.a);
+  vec4 cl=clouds(sc.a); o=vec4(ok(cl.rgb+cl.a*c),1.);
 }
 #else
-void main(){ float tg; o=vec4(min(max(vec3(0.),planet(rayDir(vUv),tg)),vec3(60.)),1.); }
+void main(){ float tg; o=vec4(min(ok(planet(rayDir(vUv),tg)),vec3(60.)),1.); }
 #endif
 `;
 export const CLOUDS = HEAD + ATMO + NOISE + VIEW + /* glsl */`
@@ -157,6 +157,6 @@ void main(){
     if(T<.012){T=0.;break;}
   }
   if(tw<=0.) return; tc/=tw; vec3 La,Ta; scatter(d,0.,tc,7,.5,1.,La,Ta); L=L*Ta+La*(1.-T);
-  float w=1.-smoothstep(uVolMax*.6,uVolMax,tc); o=vec4(L*w,mix(1.,T,w));
+  float w=1.-smoothstep(uVolMax*.6,uVolMax,tc); o=vec4(ok(L*w),clamp(bad(T)?1.:mix(1.,T,w),0.,1.));
 }
 `;

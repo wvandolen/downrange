@@ -36,7 +36,7 @@ void main(){
     float dil=uRc/R0; float rim=exp(-pow((s-.86)/.1,2.))*.55*smoothstep(1.,4.,Y); float va=(exp(-s*s*2.2)*.8+rim)*body*pow(dil,.55)*exp(-y/(uB.y*.3))*(1.+nz*1.1)*1.9; float hot=exp(-Y*.42)*exp(-s*s*2.)*2.2; vec3 cv=mix(mix(c1,c0,.72),c0*vec3(.8,.9,1.12),smoothstep(0.,6.,Y))*.42+c1*hot*1.6;
     vec3 e=(mix(cf*fl,cv*va,uVac)*uI+uSunL*va*uVac*.045)/R0; float ab=uSoot*(1.-uVac)*fl*1.6/R0; float st=exp(-ab*dt); L+=T*e*dt; T*=st;
   }
-  L*=uK; o=vec4(L*uFogT,(1.-T)*.85*uK);
+  L*=uK; o=okA(L*uFogT,(1.-T)*.85*uK);
 }`.replace(/sat3\(/g, 'clamp01(').replace('in vec3 vP;', 'float clamp01(float x){return clamp(x,0.,1.);}\nin vec3 vP;');
 const JETV = `in vec4 iO; in float iK; out vec3 vP; out vec3 vW; flat out vec2 vO; flat out float vK; uniform float uDe,uLj,uRb; void main(){ vK=iK; vO=iO.xy; vec3 p=vec3(position.x*uRb*uDe+iO.x,(-.95+position.y*(uLj+.95))*uDe,position.z*uRb*uDe+iO.y); vP=p; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=iK<=.002?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*w; }`;
 const JETF = COMMON + /* glsl */`
@@ -49,7 +49,7 @@ void main(){ vec3 oo=(uCamP-vec3(vO.x,0.,vO.y))/uDe, rd=normalize(vP-uCamP); flo
     // crossing oblique shocks and the hot spot behind each Mach disk
     float cone=abs(1.-2.*u), sh=exp(-pow((s-cone)/.11,2.))*(.25+.75*(1.-cone)); float disk=exp(-s*s*11.)*smoothstep(.42,.5,u)*exp(-max(0.,u-.5)*6.5)*5.2; float fl=.88+.12*sin(uT*61.+vO.x*7.+vO.y*11.+k);
     L+=(c0*gas*.55+cd*(sh*.75+disk)*exp(-cell*.17)*(1.-uVac*.85))*dec*fl*dt; }
-  o=vec4(L*uJ*vK*uFogT,0.); }`;
+  o=vec4(ok(L*uJ*vK*uFogT),0.); }`;
 
 interface Cluster { eng: BodyEngine[]; idx: number[]; n: number; c: [number, number]; y: number; Rc: number; fuel: Fuel; pe: number; de: number; vol: THREE.Mesh; jet: THREE.Mesh; vu: Record<string, THREE.IUniform>; ju: Record<string, THREE.IUniform>; k: THREE.InstancedBufferAttribute; root: THREE.Group; level: number; map: [number, number][]; cant: number; thrust: number; len: number; k0: number }
 const unitCyl = () => { const g = new THREE.CylinderGeometry(1, 1, 1, 24, 1, false); g.translate(0, 0.5, 0); return g; };

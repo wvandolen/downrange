@@ -1,0 +1,19 @@
+// The timeline as a control-room track diagram: every section between two stops is a row of lamps that light up as the flight passes over them.
+import { LineMap, Stop } from './linemap';
+import { short } from './dom';
+const CELL = 14;
+export class TrackDiagram extends LineMap {
+  protected split = 0.56;
+  draw(T: number, blink: number) {
+    this.T = T; const g = this.g, { w, h, d, col } = this; if (!this.f || w < 4) return; if (this.cv.width !== Math.round(w * d)) this.size(); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.lineJoin = 'round'; const o = this.off(), br = this.br.length > 0, yM = Math.round(h - 27), yB = Math.round(yM - Math.min(26, h * 0.3)), xT = this.xOf(T) + o, on = blink > 0.5, stops = [...this.main, ...this.br.flatMap(b => b.stops)], next = Math.min(...stops.filter(s => s.t > T).map(s => s.t));
+    const cells = (a: number, z: number, y: number, hh: number, list: Stop[], at: number) => { const k0 = Math.floor((Math.max(a, -20) - o) / CELL), k1 = Math.ceil((Math.min(z, w + 20) - o) / CELL); for (let k = k0; k < k1; k++) { const x = k * CELL + o; if (x < a - 1 || x + CELL - 3 > z + 1 || list.some(s => Math.abs(s.x + o - (x + CELL / 2 - 1.5)) < CELL * 0.8)) continue; const done = x + CELL <= at, now = !done && x <= at; if (done || (now && on)) { g.fillStyle = col.c; g.fillRect(x, y - hh / 2, CELL - 3, hh); } else { g.strokeStyle = now ? col.c : col.rule; g.lineWidth = 1; g.strokeRect(Math.round(x) + 0.5, Math.round(y - hh / 2) + 0.5, CELL - 4, hh - 1); } } };
+    const lamp = (s: Stop, y: number, r: number) => { const x = s.x + o; if (x < -90 || x > w + 90) return; const past = s.t <= T, nx = s.t === next; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = past ? col.ink : nx && on ? col.c : col.face; g.fill(); g.lineWidth = 1.4; g.strokeStyle = past ? col.ink : nx ? col.c : col.dim; g.stroke(); };
+    for (const b of this.br) { const xa = this.xOf(b.from) + o, xb = b.stops[b.stops.length - 1].x + o; g.beginPath(); g.moveTo(xa, yM - 6); g.lineTo(xa + 13, yB); g.lineWidth = 1.4; g.strokeStyle = xT > xa ? col.c : col.dim; g.stroke(); cells(xa + 14, xb, yB, 5, b.stops, xT); b.stops.forEach(s => lamp(s, yB, 3.6)); }
+    cells(o, this.kx[this.kx.length - 1] + o, yM, 8, this.main, xT); this.main.forEach(s => lamp(s, yM, 5));
+    g.textBaseline = 'alphabetic'; let edge = -1e9; for (const s of this.main) { const x = s.x + o; if (x < -70 || x > w + 70) continue; const past = s.t <= T, nx = s.t === next; g.font = `${nx ? 700 : 600} 13px "Downrange Sans",sans-serif`; let n = s.name; const room = 112, wn = g.measureText(n).width; if (wn > room) { while (n.length > 3 && g.measureText(n + '…').width > room) n = n.slice(0, -1); n = n.trimEnd() + '…'; } const W = Math.min(wn, room); g.textAlign = 'center'; const cx = Math.max(x, edge + 8 + W / 2); if (cx - x > 40) continue; edge = cx + W / 2; g.fillStyle = past ? col.dim : col.ink; g.fillText(n, cx, h - 6); }
+    { // names on the branch sit above it, only where there is room
+      let e2 = -1e9; g.font = '400 12px "Downrange Sans",sans-serif'; for (const b of this.br) for (const s of b.stops) { const x = s.x + o, W = g.measureText(s.name).width; if (x < -60 || x > w + 60 || x - W / 2 < e2 + 8 || yB < 24) continue; e2 = x + W / 2; g.textAlign = 'center'; g.fillStyle = s.t <= T ? col.dim : col.ink; g.fillText(s.name, x, yB - 8); } }
+    g.fillStyle = col.ink; const y0 = br ? yB - 6 : yM - 14; g.fillRect(Math.round(xT) - 0.5, y0, 1, yM + 8 - y0); g.beginPath(); g.moveTo(xT - 4.5, y0 - 5); g.lineTo(xT + 4.5, y0 - 5); g.lineTo(xT, y0 + 1); g.closePath(); g.fill(); this.aria(T);
+  }
+  private aria(T: number) { this.host.setAttribute('aria-valuenow', String(Math.round(T))); this.host.setAttribute('aria-valuemin', String(this.cut)); this.host.setAttribute('aria-valuemax', String(Math.round(this.end))); this.host.setAttribute('aria-valuetext', 'T ' + (T < 0 ? 'minus ' : 'plus ') + short(Math.abs(T))); }
+}

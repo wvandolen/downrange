@@ -12,7 +12,7 @@ in vec2 vUv; in vec2 vT; flat in vec4 vC; flat in vec3 vL; flat in float vE; in 
 void main(){ float d=texture(tD,vT).r; vec2 cu=vUv-.5; float gw=max(0.,1.-4.*dot(cu,cu)); float gs=gw*gw*gw*(.75+.5*d); float al=mix(gs*1.1,clamp(d*1.25-.04,0.,1.),smoothstep(.12,.55,vC.a))*vC.a; if(al<.0004) discard; float z=exp2(texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r*log2(uFar+1.))-1.; al*=clamp((z-vZ)/(vW*.45),0.,1.)*clamp(vZ/(vW*.9)-.15,0.,1.); if(al<.0003) discard;
   vec3 A=texture(tA,vT).rgb,B=texture(tB,vT).rgb; vec3 w=vL*vL; float l=(vL.x>0.?A.r:A.g)*w.x+(vL.y>0.?A.b:B.r)*w.y+(vL.z>0.?B.g:B.b*1.25)*w.z; float amb=(A.b*1.3+B.r*.6+A.r+A.g+B.g)*.2; vec3 c=vC.rgb*l*.46+uSky*(.12+.42*amb)*.85; { vec3 q=vFl*vFl; float m=(vFl.x>0.?A.r:A.g)*q.x+(vFl.y>0.?A.b:B.r)*q.y+(vFl.z>0.?B.g:B.b*1.25)*q.z; c+=vFc*(m*.24+.05); }
   c+=vec3(1.9,.74,.24)*vE*(.35+1.1*pow(d,1.4)); 
-  float k=length(vD)*vZ/max(1.,uFogD); vec3 T=pow(max(uFogT0,vec3(1e-3)),vec3(min(k,6.))); c=c*T+uFogL0*(1.-T)/max(vec3(1e-3),1.-uFogT0); o=vec4(c*al,al); }`;
+  float k=length(vD)*vZ/max(1.,uFogD); vec3 T=pow(max(uFogT0,vec3(1e-3)),vec3(min(k,6.))); c=c*T+uFogL0*(1.-T)/max(vec3(1e-3),1.-uFogT0); o=okA(c*al,al); }`;
 export interface Puff { p: V3; w: number; ax?: V3; rot: number; c: [number, number, number]; a: number; f: number; e: number }
 export class Smoke {
   mesh: THREE.Mesh; front: THREE.Mesh; max: number; n = 0; private P: Float32Array; private X: Float32Array; private C: Float32Array; private Q: Float32Array; private D: Float32Array; private ord: Uint32Array; private g: THREE.InstancedBufferGeometry[] = []; u: Record<string, THREE.IUniform>; private at: THREE.InstancedBufferAttribute[][] = [];

@@ -11,7 +11,7 @@ import { PORTRAIT } from './instruments';
 import { Line, lineKey, lineOf, LINES, plate } from './plate';
 type Tab = 'next' | 'flown' | 'rockets' | 'sites' | 'plan';
 export interface Pick { live?: boolean; m: Mission; title: string; rocket: string; state: string; when: string; whenNote: string; note: string; line: Line; site: Site; t: number }
-export interface BoardHooks { fly(m: Mission, line: Line, at?: number): void; look(p: Pick | null): void; site(s: Site | null): void }
+export interface BoardHooks { fly(m: Mission, line: Line, at?: number): void; look(p: Pick | null): void; site(s: Site | null): void; display(): void }
 const siteLine = (s: Site) => lineOf(s.cc === 'KZ' ? 'RU' : s.id === 'kourou' ? 'EU' : s.cc);
 const lineFor = (m: Mission) => lineOf(VMAP[m.vehicle].cc);
 const FAMOUS: [string, string, (r: Row) => boolean] = ['black', 'Famous', r => !!curatedFor(r)];
@@ -22,7 +22,7 @@ export class Board {
   root: HTMLElement; world: HTMLElement; private tabs = new Map<Tab, HTMLButtonElement>(); private pane = h('div', { class: 'pane' }); private utc = h('div', { class: 'now' }); tab: Tab = 'next'; private log: Log | null = null; private ticket: HTMLElement | null = null; private sel = ''; private lineup: HTMLElement | null = null; private q = ''; private bloc = ''; private year = 0; private list: Row[] = []; count = new Map<string, number>(); plan: Plan = { model: 'starship3', site: 'starbase', pay: 40, alt: 220, inc: 26, t0: 0 }; private hour = 17; ups: Up[] = UPCOMING; live = false;
   constructor(private base: string, private on: BoardHooks) {
     const T: [Tab, string][] = [['next', 'Departures'], ['flown', 'Flown'], ['rockets', 'Rockets'], ['sites', 'Sites'], ['plan', 'Your flight']];
-    this.world = h('div', { class: 'world' }); this.root = h('div', { id: 'board' }, h('main', { class: 'sheet' }, h('header', null, h('h1', null, 'Downrange'), this.utc), h('nav', { class: 'tabs', role: 'tablist' }, T.map(([k, n]) => { const b = h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => this.go(k) }, n); this.tabs.set(k, b); return b; })), this.pane), this.world); this.pane.addEventListener('scroll', () => this.virt(), { passive: true }); new ResizeObserver(() => this.virt()).observe(this.pane); this.tick(); setInterval(() => this.tick(), 1000);
+    this.world = h('div', { class: 'world' }); this.root = h('div', { id: 'board' }, h('main', { class: 'sheet' }, h('header', null, h('h1', null, 'Downrange'), this.utc, h('button', { class: 'dsp', 'aria-label': 'Display', title: 'Display', onclick: () => this.on.display() }, icon('look', 22))), h('nav', { class: 'tabs', role: 'tablist' }, T.map(([k, n]) => { const b = h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => this.go(k) }, n); this.tabs.set(k, b); return b; })), this.pane), this.world); this.pane.addEventListener('scroll', () => this.virt(), { passive: true }); new ResizeObserver(() => this.virt()).observe(this.pane); this.tick(); setInterval(() => this.tick(), 1000);
     addEventListener('claude:export', (e: any) => { if (this.log && e.detail?.setRows) e.detail.setRows('.vlist', this.log.rows.map(r => ({ Date: dateUTC(r.t), Rocket: r.rocket, Payload: r.name, Site: r.site.name, Pad: r.padName, Result: r.ok ? 'Reached orbit' : 'Failed' }))); });
   }
   setLog(l: Log) { this.log = l; for (const r of l.rows) this.count.set(r.site.id, (this.count.get(r.site.id) ?? 0) + 1); if (this.tab !== 'next' && this.tab !== 'plan') this.go(this.tab); }

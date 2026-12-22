@@ -12,11 +12,11 @@ export class Overlay {
   root = h('div', { id: 'over' }); cv = h('canvas'); g = this.cv.getContext('2d')!; w = 1; h = 1; private d = 1; private q = new THREE.Quaternion(); private v = new THREE.Vector3();
   private tags: { e: Ev; p: V3; el: HTMLElement }[] = []; private names: { b: Body; el: HTMLElement; s: HTMLElement }[] = []; private pins: { s: Site; up: V3; el: HTMLElement; n: number; big: boolean }[] = []; private fv?: FlightView; private home?: HTMLElement; col = '#f3691b';
   constructor(public e: Engine) { this.root.append(this.cv); }
-  resize(w: number, hh: number) { this.w = w; this.h = hh; this.d = Math.min(2, devicePixelRatio || 1); this.cv.width = Math.round(w * this.d); this.cv.height = Math.round(hh * this.d); }
+  resize(w: number, hh: number) { this.w = w; this.h = hh; this.d = Math.min(2, devicePixelRatio || 1); }
   /** Screen position of a point in Earth-fixed metres, or null when it is behind the camera. */
   project(p: V3): [number, number, number] | null { const c = this.e.camera, r = sub(p, this.e.view.pos); this.v.set(...r).applyQuaternion(this.q); const z = -this.v.z; if (z <= 0) return null; const t = Math.tan(c.fov * Math.PI / 360); return [(this.v.x / z / (t * c.aspect) * 0.5 + 0.5) * this.w, (0.5 - this.v.y / z / t * 0.5) * this.h, z]; }
   hidden(p: V3) { const o = this.e.view.pos, d = sub(p, o), L = len(d), u = mul(d, 1 / L), b = dot(o, u), c = dot(o, o) - (R * 0.9994) ** 2, D = b * b - c; if (D < 0) return false; const t = -b - Math.sqrt(D); return t > 0 && t < L * 0.9995; }
-  begin() { this.q.copy(this.e.camera.quaternion).invert(); this.g.setTransform(this.d, 0, 0, this.d, 0, 0); this.g.clearRect(0, 0, this.w, this.h); }
+  begin() { const W = Math.round(this.w * this.d), H = Math.round(this.h * this.d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.q.copy(this.e.camera.quaternion).invert(); this.g.setTransform(this.d, 0, 0, this.d, 0, 0); this.g.clearRect(0, 0, this.w, this.h); }
   clear() { this.tags.forEach(t => t.el.remove()); this.names.forEach(t => t.el.remove()); this.pins.forEach(t => t.el.remove()); this.tags = []; this.names = []; this.pins = []; this.home?.remove(); this.home = undefined; this.fv = undefined; }
   // ---------------------------------------------------------------- flight
   setFlight(fv: FlightView, jump: (t: number) => void) {

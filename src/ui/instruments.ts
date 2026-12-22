@@ -8,7 +8,7 @@ import rockets from '../../public/rockets/index.json';
 export interface Shot2 { w: number; h: number; ppm: number; y0: number; cx: number }
 export const PORTRAIT = rockets as Record<string, Shot2>;
 type Unit = 'C' | 'F' | 'K';
-const conv = (k: number, u: Unit) => u === 'K' ? `${n0(k)} K` : u === 'F' ? `${n0(k * 1.8 - 459.67)} °F` : `${n0(k - 273.15)} °C`;
+const conv = (k: number, u: Unit) => (u === 'K' ? `${n0(k)} K` : u === 'F' ? `${n0(k * 1.8 - 459.67)} °F` : `${n0(k - 273.15)} °C`).replace('-', '−');
 const RAMP: [number, number[]][] = [[80, [36, 66, 160]], [190, [92, 150, 214]], [270, [196, 214, 220]], [300, [222, 222, 214]], [400, [246, 205, 92]], [650, [240, 128, 32]], [1000, [214, 40, 40]], [1500, [240, 90, 60]], [2100, [255, 226, 170]]];
 export const tint = (T: number) => { let i = 0; while (i < RAMP.length - 2 && T > RAMP[i + 1][0]) i++; const [a, x] = RAMP[i], [b, y] = RAMP[i + 1], u = clamp((T - a) / (b - a)); return `rgb(${x.map((v, k) => Math.round(mix(v, y[k], u))).join()})`; };
 const setup = (c: HTMLCanvasElement, H: number) => { const w = c.clientWidth || 222, d = Math.min(3, devicePixelRatio || 1); if (c.width !== Math.round(w * d) || c.height !== Math.round(H * d)) { c.width = Math.round(w * d); c.height = Math.round(H * d); c.style.height = H + 'px'; } const g = c.getContext('2d')!; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, H); return { g, w }; };
