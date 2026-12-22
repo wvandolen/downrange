@@ -141,5 +141,7 @@ const L: Vehicle[] = [
 ];
 import { MORE } from './vehicles2';
 export const VEHICLES: Vehicle[] = [...L, ...MORE(e, solid, ring, quad)];
+/** Satellites that ride as one flat stack, with no wings to open on the way out. */
+export const FLAT = /starlink|guowang|satnet|qianfan|spacesail|thousand sails|kuiper|leo-?\d|amazon leo|g60|oneweb|starshield/i;
 export const VMAP: Record<string, Vehicle> = Object.fromEntries(VEHICLES.map(v => [v.id, v]));
 export type Mk = typeof e; export type Mks = typeof solid; export type Rg = typeof ring; export type Qd = typeof quad;

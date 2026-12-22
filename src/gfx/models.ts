@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { Kit, Paint, Prof } from './build';
 import { HeatU, heatU } from './mats';
 import { Hinge, Plate, stack, wing } from './deploy';
+import { FLAT } from '../data/vehicles';
 import type { Mission, Vehicle } from '../sim/types';
 export interface Model { parts: Record<string, THREE.Group>; heats: Record<string, HeatU>; spans: Record<string, [number, number]>; anim: Record<string, THREE.Object3D[]>; hinges: Hinge[]; plates: Plate[]; top: number }
 const D = Math.PI / 180, W = '#ebebe8', INK = '#1a1b1d';
 export function buildModel(v: Vehicle, m?: Mission): Model {
-  const M: Model = { parts: {}, heats: {}, spans: {}, anim: {}, hinges: [], plates: [], top: v.height }; const many = /starlink|guowang|satnet|qianfan|spacesail|thousand sails|kuiper|leo-?\d|amazon leo|g60|oneweb|starshield/i.test(`${m?.name ?? ''} ${m?.payloadName ?? ''}`);
+  const M: Model = { parts: {}, heats: {}, spans: {}, anim: {}, hinges: [], plates: [], top: v.height }; const many = FLAT.test(`${m?.name ?? ''} ${m?.payloadName ?? ''}`);
   const part = (id: string, y0: number, y1: number, f: (k: Kit) => void, seg = 64, at?: [number, number]) => { const h = heatU(); h.uY.value.set(y0, y1); const k = new Kit(h, seg); f(k); const g = k.build(id); if (at) for (const c of g.children) c.position.set(at[0], 0, at[1]); M.parts[id] = g; M.heats[id] = h; M.spans[id] = [y0, y1]; return g; };
   const st = (i: number) => v.stages[i], F = v.fairing, sk = (k: Kit, n: string, p: Paint, base = 'white', r?: number, mt?: number) => k.skin(n, p.tex(), base, r, mt);
   /** Two fairing halves. */

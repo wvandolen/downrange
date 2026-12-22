@@ -9,6 +9,8 @@
 | Moon | [three.js](https://threejs.org) example textures | MIT |
 | Stars, `public/data/stars.json` | [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn | BSD 3-Clause |
 | Type | "Downrange Sans" and "Downrange Figures", changed and renamed versions of D-DIN PRO by Datto Inc. | [SIL Open Font License 1.1](public/fonts/OFL.txt) |
+| Voices of mission control, `public/sound/voice-*.mp3` | Spoken by the synthetic voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The lines are written for this app | Apache 2.0 |
+| All other sound, `public/sound` | Computed by `tools/noise.py` | MIT, as the rest of the app |
 | 3D library | [three.js](https://threejs.org) | MIT |
 | Live schedule | [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs | Their free API |
 
