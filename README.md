@@ -78,7 +78,7 @@ electron   desktop window
 tests      flies missions and checks them against real timelines
 ```
 
-`npm test` flies every curated mission, the schedule and a slice of the archive. `npm run app:dist` builds an installer for the machine you are on. Pushing a tag such as `v0.1.0` builds Mac, Windows and Linux versions on GitHub and attaches them to a release.
+`npm test` flies every curated mission, the schedule and a slice of the archive. `npm run app:dist` builds an installer for the machine you are on. To build all three on GitHub, open the Actions tab, choose Desktop builds and press Run workflow. The apps land on the releases page.
 
 ## Credits
 
