@@ -8,6 +8,6 @@ export const LOSSES: Record<string, Loss> = {
   '2007-F01': { t: 0.6, why: 'A loose bit of metal caught fire in the oxygen pump at ignition. The rocket sank back through the launch platform. The crew of the platform was on another ship.' },
   '2014-F02': { t: 15, why: 'An engine blew up 15 seconds after liftoff. The real rocket fell back beside the pad and burst there; this one comes apart where it is.' },
   '2015-F02': { t: 139, why: 'A strut in the oxygen tank of the second stage snapped, and the tank burst while the first stage was still running.' },
-  '2025-F01': { t: 507, why: 'A fire in the tail of the ship took out its engines one by one. The booster had been caught by the tower a minute and a half before.', times: { seco: 534 } },
+  '2025-F01': { t: 507, why: 'A fire in the tail of the ship took out its engines one by one. By then the tower had already caught the booster.', times: { seco: 534 } },
   '2025-F03': { t: 570, why: 'Several engines failed near the end of the burn, the ship began to tumble, and contact was lost.', times: { seco: 575 } },
 };

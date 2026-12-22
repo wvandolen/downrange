@@ -7,7 +7,7 @@ export const grav = (r: V3): V3 => { const l2 = dot(r, r), l = Math.sqrt(l2), k 
 const cdOf = (M: number) => M < 0.7 ? 0.28 : M < 1.1 ? mix(0.28, 0.56, (M - 0.7) / 0.4) : M < 3 ? mix(0.56, 0.32, (M - 1.1) / 1.9) : M < 8 ? mix(0.32, 0.22, (M - 3) / 5) : 0.22;
 const thrustOf = (e: Eng, n: number, k: number, p: number) => n * Math.max(0, k * e.vac - (e.vac - e.sl) * p / 101325) * 1000;      // N
 const flowOf = (e: Eng, n: number, k: number) => n * k * e.vac * 1000 / (e.isp * G0) / 1000;                                              // t/s
-export const solidShape = (x: number) => x < 0 || x > 1 ? 0 : (x < 0.02 ? x / 0.02 : x < 0.18 ? 1 : x < 0.42 ? mix(1, 0.8, (x - 0.18) / 0.24) : x < 0.62 ? mix(0.8, 0.92, (x - 0.42) / 0.2) : x < 0.88 ? mix(0.92, 0.74, (x - 0.62) / 0.26) : mix(0.74, 0.02, (x - 0.88) / 0.12)) / 0.8185;
+export const solidShape = (x: number) => x < 0 || x > 1 ? 0 : (x < 0.004 ? x / 0.004 : x < 0.18 ? 1 : x < 0.42 ? mix(1, 0.8, (x - 0.18) / 0.24) : x < 0.62 ? mix(0.8, 0.92, (x - 0.42) / 0.2) : x < 0.88 ? mix(0.92, 0.74, (x - 0.62) / 0.26) : mix(0.74, 0.02, (x - 0.88) / 0.12)) / 0.8274;
 
 class Rec {   // growable track
   t: number[] = []; p: number[] = []; v: number[] = []; ax: number[] = []; sd: number[] = []; m: number[] = []; prop: number[] = [];
@@ -70,7 +70,7 @@ export function fly(m: Mission, V: Vehicle, pad: Pad): Flight {
       const want = norm(add(add(mul(up, Math.sin(th)), hh, Math.cos(th)), nI, side)); const maxTurn = 0.035 * dt * 2; const ang = Math.acos(clamp(dot(s.nose, want), -1, 1)); nose = ang > maxTurn ? slerp(s.nose, want, maxTurn / ang) : want;
     }
     s.nose = nose; const D = drag(s.r, s.v, cda * (s.si > 0 ? 0.6 : 1), M), a = add(mul(nose, F / (M * 1000)), D); s.acc = len(a);
-    if (t <= 0.4 && F / (M * 1000) < G0) { s.t += dt; const a2 = OMEGA * s.t; s.r = rotZ(mul(up0, R + base), a2); s.v = cross(W, s.r); return; }
+    if (t < 8 && h < base + 0.3 && F / (M * 1000) < G0) { s.t += dt; const a2 = OMEGA * s.t; s.r = rotZ(mul(up0, R + base), a2); s.v = cross(W, s.r); return; }
     // engine cut-off on speed for the stage that reaches orbit, cutting the step short to land on it
     if (lastS && k > 0 && s.tD >= 0) { const v0 = len(s.v), g = grav(s.r), v1 = len(add(s.v, add(a, g), dt)); if (v1 >= vT && v0 < vT) { const f = (vT - v0) / (v1 - v0); step(s, a, dt * f); s.cut = s.t; s.done = s.t; s.secoV = true; hk?.onEvent?.('seco', s, s.si); return; } }
     step(s, a, dt);
@@ -116,7 +116,7 @@ export function fly(m: Mission, V: Vehicle, pad: Pad): Flight {
   const close = (t: number, m2 = mass(s)) => { rec.add(t, s.r, s.v, s.nose, side(t, s.nose), m2, s.prop[s.si]); cur.t1 = t; cur.track = rec.done(); for (const f of cur.fires) f.t1 = Math.min(f.t1, t); };
   const fireFor = (b: Body, part: string) => b.engines.map((e, i) => e.part === part ? i : -1).filter(i => i >= 0);
   const light = (b: Body, part: string, t0: number, t1: number, k: number | [number, number][] = 1) => { for (const i of fireFor(b, part)) { const n = b.engines[i].eng.at.length, st = Math.min(0.14, 1.2 / n); if (n > 4 && t0 < 1) { const g = n > 20 ? [[0, 3], [3, 13], [13, 33]] : [[0, 1], [1, n]]; g.forEach(([a, c], j) => b.fires.push({ eng: i, idx: Array.from({ length: c - a }, (_, x) => a + x), t0: t0 + j * Math.max(0.35, st * 3), t1, k })); } else b.fires.push({ eng: i, idx: null, t0, t1, k }); } };
-  open(-600); const coreIg = V.coreIgnite ? V.coreIgnite : V.ignite ?? -3; light(cur, V.stages[0].id, coreIg, 1e9); straps.forEach(g => { for (let j = 0; j < g.s.count; j++) { const liq = g.s.eng[0].fuel !== 'solid'; light(cur, g.s.id + j, liq && g.ign < 1 ? V.ignite ?? -3 : g.ign, g.end, liq ? 1 : Array.from({ length: 24 }, (_, i) => [g.ign + i / 23 * (g.s.burn ?? 100), solidShape(i / 23) * 0.95 + 0.02] as [number, number])); } });
+  open(-600); const coreIg = V.coreIgnite ? V.coreIgnite : V.ignite ?? -3; light(cur, V.stages[0].id, coreIg, 1e9); straps.forEach(g => { for (let j = 0; j < g.s.count; j++) { const liq = g.s.eng[0].fuel !== 'solid'; light(cur, g.s.id + j, liq && g.ign < 1 ? V.ignite ?? -3 : g.ign, g.end, liq ? 1 : Array.from({ length: 24 }, (_, i) => [g.ign + i / 23 * (g.s.burn ?? 100), solidShape(Math.max(i, 0.2) / 23) * 0.95 + 0.02] as [number, number])); } });
   rec.add(-600, mul(rotZ(up0, OMEGA * -600), R + base), cross(W, mul(rotZ(up0, OMEGA * -600), R + base)), rotZ(up0, OMEGA * -600), side(-600, rotZ(up0, OMEGA * -600)), mass(s), s.prop[0]); rec.add(0, s.r, s.v, up0, side(0, up0), mass(s), s.prop[0]);
   if (V.coreIgnite) ev('coreign', V.stages[0].name + ' ignition', V.coreIgnite, 'main0'); ev('ignition', 'Ignition', V.ignite ?? 0, 'main0', 'small'); ev('liftoff', 'Liftoff', 0, 'main0');
   const jobs: (() => void)[] = []; let lastLit = s.ign, secoT = -1;

@@ -3,7 +3,7 @@ import type { FlightView } from '../gfx/flightview';
 import type { Shells } from '../gfx/shells';
 import { add, clamp, cross, dot as dotp, enu, len, mul, norm, R, smooth, sub, V3 } from '../sim/earth';
 import type { Overlay } from './overlay';
-import { Breath, Cone, cones, dB, front, Mark, noise, PSI, Wave, wavesOf } from '../sim/waves';
+import { airless, Breath, Cone, cones, dB, front, Mark, noise, PSI, Wave, wavesOf } from '../sim/waves';
 import { fx, n0, sig } from './dom';
 import type { Sheet } from './ink';
 import type { Flight } from '../sim/types';
@@ -26,6 +26,7 @@ export class WaveField {
     this.T = T; this.live = []; this.rings = []; const fv = this.fv; if (!fv) return; for (const w of this.list) { const age = T - w.t0; if (age <= 0 || age > w.life + stays(w)) continue; const r = w.at(age), p = w.over(r), blast = w.kind === 'blast', k = clamp((dB(p) - (blast ? 130 : 114)) / (blast ? 44 : 50)) * smooth(w.life, w.life * 0.7, age); if (k > 0.004) this.live.push({ w, age, r, p, k }); for (const m of w.marks) { const a = age - m.t, h = stays(w); if (a > 0 && a < h) this.rings.push({ w, m, k: smooth(0, 0.08, a) * smooth(h, h * 0.45, a) }); } }
     this.live.sort((a, b) => rank(b.w) - rank(a.w) || b.k - a.k); this.breath = noise(fv.f, T); this.cone = cones(fv.f, T, b => fv.runOf(b).span);
   }
+  /** Something has blown up where there is no air to carry a wave. */ get space() { const b = this.fv?.f.booms?.at(-1); return !!b && b.t <= this.T && airless(b.h); }
   /** Hands the shapes to the pass that draws them. */
   feed(s: Shells, look: number) {
     s.balls = []; s.horns = []; for (const q of this.breath) { const k = clamp((dB(q.p) - 116) / 50); s.balls.push({ c: q.c, r: q.r, col: INK, fill: 0.16 * k, line: 0.34 * k, net: 0, wash: 6 + q.r * 0.03, mark: false }); } if (s.max < 20) s.balls = s.balls.slice(-3);
@@ -40,7 +41,7 @@ const rank = (w: Wave) => w.kind === 'blast' ? 5 : w.kind === 'boom' ? 4 : w.mar
 // ------------------------------------------------------------------------------------------------ names in the picture
 type Box = [number, number, number, number]; type Pt = [number, number];
 interface Word { t: string; b?: boolean; num?: boolean; dim?: boolean }
-const css = (c: V3, a = 1) => `rgba(${c.map(x => Math.round(x * 255)).join()},${a})`;
+export const css = (c: V3, a = 1) => `rgba(${c.map(x => Math.round(x * 255)).join()},${a})`;
 /** Writes what each wave is next to it, with its figures, and keeps the names out of each other's way. */
 export class WaveNames {
   private az = new Map<string, number>(); private side = new Map<string, number>(); private used: Box[] = [];
@@ -56,7 +57,7 @@ export class WaveNames {
   /** A place on the outline of a ball. From inside it there is no outline, and the ring it makes on the ground is taken instead. `a0` is where to look first, as an angle on the screen, `x0` where across the picture. */
   private spot(o: Overlay, c: V3, r: number, key: string, a0: number, x0: number): Pt | null {
     const e = o.e, C = sub(c, e.view.pos), d = len(C), m = e.camera.matrixWorld.elements, X: V3 = [m[0], m[1], m[2]], Y: V3 = [m[4], m[5], m[6]], was = this.az.get(key); const pick = (n: number, at: (a: number) => Pt | null, cost: (a: number, p: Pt) => number) => { let best: Pt | null = null, bc = 1e9, ba = 0; const go = (a: number, stay = 0) => { const p = at(a); if (!p || !this.free(o, p)) return; const k = cost(a, p) - stay; if (k < bc) { bc = k; best = p; ba = a; } }; if (was != null) go(was, 0.3); for (let i = 0; i < n; i++) go(i / n * 2 * Math.PI - Math.PI); if (best) this.az.set(key, ba); return best as Pt | null; };
-    if (d > r * 1.03) { const q = mul(C, 1 - r * r / (d * d)), rr = r * Math.sqrt(1 - r * r / (d * d)), u = add(X, C, -dotp(X, C) / (d * d)), w = add(Y, C, -dotp(Y, C) / (d * d)), U = norm(u), V = norm(w), p = pick(40, a => { const P = add(add(q, U, rr * Math.cos(a)), V, -rr * Math.sin(a)); if (o.hidden(add(P, e.view.pos))) return null; const s = o.project(add(P, e.view.pos)); return s ? [s[0], s[1]] : null; }, a => Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)))); if (p) return p; }
+    if (d > r * 1.03) { const q = mul(C, 1 - r * r / (d * d)), rr = r * Math.sqrt(1 - r * r / (d * d)), u = add(X, C, -dotp(X, C) / (d * d)), w = add(Y, C, -dotp(Y, C) / (d * d)), U = norm(u), V = norm(w), p = pick(40, a => { const P = add(add(q, U, rr * Math.cos(a)), V, -rr * Math.sin(a)); if (o.hidden(add(P, e.view.pos))) return null; const s = o.project(add(P, e.view.pos)); return s ? [s[0], s[1]] : null; }, a => Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)))); if (p) return p; const t = Math.tan(e.camera.fov * Math.PI / 360), z = sub([0, 0, 0], [m[8], m[9], m[10]]), skin = [[x0, 0.4], [x0, 0.6], [1 - x0, 0.5], [x0, 0.76], [1 - x0, 0.7], [0.5, 0.86]]; for (const [x, y] of skin) { const q2: Pt = [o.w * x, o.h * y], D = norm(add(add(z, X, (x * 2 - 1) * t * e.camera.aspect), Y, (1 - 2 * y) * t)); if (dotp(C, D) > 0 && len(cross(C, D)) < r && this.free(o, q2)) return q2; } } // the ball is bigger than the picture: point at its skin
     const h = len(c) - R; if (r <= h) return null; const up = norm(c), f = enu(up), G = mul(up, R), gr = Math.sqrt(r * r - h * h); return pick(72, a => { const P = mul(norm(add(add(G, f.e, gr * Math.cos(a)), f.n, gr * Math.sin(a))), R + 1); if (o.hidden(P)) return null; const s = o.project(P); return s ? [s[0], s[1]] : null; }, (_, p) => Math.abs(p[0] / o.w - x0) + 0.35 * Math.abs(p[1] / o.h - 0.6));
   }
   private tag(g: CanvasRenderingContext2D, o: Overlay, p: Pt, rows: Word[][], col: V3, k: number, key: string): boolean {
@@ -69,7 +70,7 @@ export class WaveNames {
 
 // ------------------------------------------------------------------------------------------------ the chart in the console
 /** What the pane is about at this second: the strongest wave that is out, or the next one to come. */
-export function subject(f: WaveField): { w: Wave; q: Live | null; soon: boolean } | null { const q = f.live.find(q => q.w.marks.length || q.w.kind === 'blast'); if (q) return { w: q.w, q, soon: false }; const nx = f.list.find(w => w.t0 > f.T && w.marks.length); if (nx && (nx.t0 - f.T < 20 || !f.list.some(w => w.t0 <= f.T && w.marks.length))) return { w: nx, q: null, soon: true }; const p = [...f.list].reverse().find(w => w.t0 <= f.T && w.marks.length); return p ? { w: p, q: null, soon: false } : nx ? { w: nx, q: null, soon: true } : null; }
+export function subject(f: WaveField): { w: Wave; q: Live | null; soon: boolean } | null { if (f.space) return null; const q = f.live.find(q => q.w.marks.length || q.w.kind === 'blast'); if (q) return { w: q.w, q, soon: false }; const nx = f.list.find(w => w.t0 > f.T && w.marks.length); if (nx && (nx.t0 - f.T < 20 || !f.list.some(w => w.t0 <= f.T && w.marks.length))) return { w: nx, q: null, soon: true }; const p = [...f.list].reverse().find(w => w.t0 <= f.T && w.marks.length); return p ? { w: p, q: null, soon: false } : nx ? { w: nx, q: null, soon: true } : null; }
 const LINES: [number, string][] = [[69e3, 'Buildings flattened'], [6900, 'Houses wrecked'], [1030, 'Weak panes break'], [200, 'Limit for bare ears']];
 /** Pressure against distance, both in steps of ten. */
 export function drawWaves(S: Sheet, f: WaveField, eye: number | null) {
@@ -80,12 +81,12 @@ export function drawWaves(S: Sheet, f: WaveField, eye: number | null) {
   const near = 10 ** x0; if (sub1) { const { w, q, soon } = sub1, r = q ? clamp(q.r, near, far0) : soon ? near : far0; if (r > near) line(w.over, near, r, T.c, 2); line(w.over, r, far0, T.dim, 1.2, [2, 4]); for (const m of w.marks) if (m.r < far0) { const on = q ? q.r >= m.r : !soon; S.ring(X(m.r), Y(m.p), 3, on ? T.c : T.dim, 1.2, on ? T.c : T.face); } if (q && q.r < far0) { S.vl(X(q.r), Tp, S.h - Bm, T.dim, [2, 3]); S.ring(X(q.r), Y(q.p), 4.5, T.ink, 1.4, T.c); } }
   for (const [p, name] of LINES) { const y = Y(p) - 4; S.text(S.fit(name, W * 0.62, { s: 12 }), S.w - Rr - 2, y, { s: 12, a: 'r', col: T.dim, bg: T.face }); S.text(`${n0(dB(p))} dB`, L + 2, y, { s: 12, num: true, col: T.dim, bg: T.face }); }
   const c = f.cone.find(q => !q.tail); if (c) { const a = c.b.dia; line(c.over, Math.max(near, a), far0, T.ink, 1.2); S.text('Shock cone', X(near) + 4, Y(c.over(Math.max(near, a))) - 6, { s: 12, w: 600, bg: T.face }); } if (eye && eye < far0 && eye > near) { S.vl(X(eye), S.h - Bm - 9, S.h - Bm, T.ink); S.text('Camera', clamp(X(eye), L + 24, S.w - 32), S.h - Bm - 12, { s: 12, a: 'c', bg: T.face }); } g.restore();
-  if (!sub1 && !c) S.text('No waves on this flight', S.w / 2, S.h / 2, { a: 'c', col: T.dim, bg: T.face });
+  if (!sub1 && !c) S.text(f.space ? 'No air up here' : 'No waves on this flight', S.w / 2, Y(2300), { a: 'c', col: T.dim, bg: T.face });
 }
 /** Writes a paragraph on a sheet and gives back the height below it. */
 export function para(S: Sheet, t: string, x: number, y: number, w: number, o: { s?: number; w?: number; col?: string } = {}, lead = 1.32) { const s = o.s ?? 13; let row = ''; const put = () => { S.text(row, x, y, o); y += s * lead; }; for (const k of t.split(' ')) { const n = row ? row + ' ' + k : k; if (row && S.width(n, o) > w) { put(); row = k; } else row = n; } if (row) put(); return y; }
 /** What is known about something that blew up, in place of the drawing of it. */
 export function drawLoss(S: Sheet, f: Flight) {
   const q = f.booms?.at(-1), T = S.tone; if (!q) return; const all = q.left.reduce((a, x) => a + x.t, 0), w = S.w - 28; let y = para(S, q.real ? 'Vehicle lost' : 'Vehicle destroyed', 14, S.h < 150 ? 24 : 34, w, { s: 17, w: 600, col: T.bad }) + 2; if (q.why) y = para(S, q.why, 14, y, w, { s: 14 }) + 5;
-  for (const [a, b] of [['Propellant on board', all < 0.05 ? 'none' : `${sig(all)} t`], ['Fireball', `${n0(q.size)} m across, ${n0(q.lasts)} s`], ['Speed', `${n0(len(q.v) * 3.6)} km/h, ${q.h < 9950 ? fx(q.h / 1000, 1) : n0(q.h / 1000)} km up`]] as const) { if (y > S.h - 4) return; S.text(a, 14, y, { s: 14, col: T.dim }); S.text(b, S.w - 14, y, { s: 14, w: 600, num: true, a: 'r' }); y += 20; }
+  for (const [a, b] of [['Propellant on board', all < 0.05 ? 'none' : `${sig(all)} t`], ['Fireball', q.h > 35e3 ? 'none, too little air' : `${n0(q.size)} m across, ${n0(q.lasts)} s`], ['Speed', `${n0(len(q.v) * 3.6)} km/h, ${q.h < 9950 ? fx(q.h / 1000, 1) : n0(q.h / 1000)} km up`]] as const) { if (y > S.h - 4) return; S.text(a, 14, y, { s: 14, col: T.dim }); S.text(b, S.w - 14, y, { s: 14, w: 600, num: true, a: 'r' }); y += 20; }
 }

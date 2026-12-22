@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GROUND, HEAD } from './chunks';
 import type { Engine } from './engine';
-import { dot, len, norm, sub, V3 } from '../sim/earth';
+import { dot, norm, sub, V3 } from '../sim/earth';
 
 /** `c` in Earth-fixed metres. `fill` tints the skin, `line` its outline, `net` the grid and the specks on it, `wash` is how far the glow on the ground trails behind the front (metres). */
 export interface Shell { c: V3; r: number; col: V3; fill: number; line: number; net: number; wash: number; /** a ring that stays where it is */ mark: boolean }
@@ -16,7 +16,7 @@ float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 // how many metres of a distance measured along e one pixel covers on the ground at x
 float foot(vec3 d,vec3 e,float t,vec3 U){ float cg=max(abs(dot(d,U)),.003); vec3 vg=normalize(d-U*dot(d,U)+1e-6), eg=e-U*dot(e,U); float al=dot(eg,vg); return t*uPx*sqrt(al*al/(cg*cg)+max(0.,dot(eg,eg)-al*al)); }
 void see(out vec3 d,out float hull,out float gd){ vec3 v=vec3((vUv*2.-1.)*uTan,-1.); float vl=length(v); d=uCam*(v/vl); hull=(exp2(textureLod(uDepth,vUv,0.).r*log2(uFar+1.))-1.)*vl; if(textureLod(uScene,vUv,0.).a<.004) hull=1e9; gd=groundD(d); }
-void put(vec3 c,float ink,float dark){ c=ok(c); float a=max(dark*uOver,min(1.,max(c.r,max(c.g,c.b)))*mix(.0,.72,uOver)); o=vec4(c,clamp(a,0.,1.))+ink*0.; }
+void put(vec3 c,float dark){ c=ok(c); float a=max(dark*uOver,min(1.,max(c.r,max(c.g,c.b)))*mix(.0,.72,uOver)); o=vec4(c,clamp(a,0.,1.)); }
 `;
 const BALL_V = /* glsl */`in vec4 aB,aC,aI,aK; in vec3 aU; out vec2 vUv; flat out vec4 vC,vI,vK; flat out vec3 vA; void main(){ vec2 p=mix(aB.xy,aB.zw,position.xy+.5); vUv=p*.5+.5; vC=aC; vI=aI; vK=aK; vA=aU; gl_Position=vec4(p,0.,1.); }`;
 const BALL_F = SEE + /* glsl */`
@@ -37,7 +37,7 @@ void main(){
   if(lim<1e8){ vec3 X=d*lim-C; float D=length(X), sd=D-Rr; if(gd<=hull){ vec3 U=normalize(uGnd.xyz*6371000.+d*gd), e=X/max(D,1e-3); float g=foot(d,e,gd,U), clean=smoothstep(.22,.03,g/Rr); float l=ln(sd,g)*clean; if(vI.w>.5){ vec3 e0=normalize(cross(vA,vec3(.31,.2,.93))); float an=atan(dot(X,cross(vA,e0)),dot(X,e0))*28.6479, big=max(1.,exp2(floor(log2(Rr/max(1e-3,gd*uPx)/90.)))); l*=step(.36,fract(an*big*.5)); } line=max(line,l*1.15); halo=max(halo,fat(sd,g)*clean); }
     else if(gH<26.*hull*uPx*4.){ line=max(line,ln(sd,max(gH,hull*uPx*.7))); }
     if(sd<0.&&vI.w<.5) wash=exp(sd/max(vK.w,1.)); }
-  vec3 c=vK.rgb*(fill*vI.x+net*vI.z*.55+wash*vI.x*1.5)+mix(vK.rgb,vec3(1.),.45)*(line*vI.y+spk*vI.z*1.6); put(c,line,halo*.34*vI.y);
+  vec3 c=vK.rgb*(fill*vI.x+net*vI.z*.55+wash*vI.x*1.5)+mix(vK.rgb,vec3(1.),.45)*(line*vI.y+spk*vI.z*1.6); put(c,halo*.34*vI.y);
 }`;
 const HORN_V = /* glsl */`in vec4 aB,aC,aD,aK; in vec3 aS; out vec2 vUv; flat out vec4 vC,vD,vK; flat out vec3 vS; void main(){ vec2 p=mix(aB.xy,aB.zw,position.xy+.5); vUv=p*.5+.5; vC=aC; vD=aD; vK=aK; vS=aS; gl_Position=vec4(p,0.,1.); }`;
 const HORN_F = SEE + /* glsl */`
@@ -50,7 +50,7 @@ void main(){
   if(abs(a)<1e-5) a=a<0.?-1e-5:1e-5; if(D>0.){ float r=sqrt(D), u1=(-bq-r)/a, u2=(-bq+r)/a; wall(o0,d,u1,t0+u1,sm,cm,lim,acc); wall(o0,d,u2,t0+u2,sm,cm,lim,acc); }
   { float u=-bq/a, t=t0+u, s=dot(o0+d*u,k); if(t>0.&&t<lim&&s>0.&&s<vC.w){ float f=pow(1.-s/vC.w,1.2); line=ln(D,gD)*f; halo=fat(D,gD)*f; } }
   if(lim<1e8){ vec3 q=d*lim-vC.xyz; float s=dot(q,k), rho=length(q-k*s), f=rho*cm-s*sm; if(s>0.&&s<vC.w){ vec3 rad=(q-k*s)/max(rho,1e-3); float fade=pow(1.-s/vC.w,1.2); if(gd<=hull){ float g=foot(d,rad*cm-k*sm,gd,normalize(uGnd.xyz*6371000.+d*gd)); line=max(line,ln(f,g)*fade*smoothstep(400.,60.,g)); } if(f<0.) wash=exp(f/220.)*fade*.4; } }
-  put(vK.rgb*(acc.x*.22+acc.y*.5+wash*.22)*vK.w+mix(vK.rgb,vec3(1.),.4)*line*vK.w,line,halo*.3*vK.w);
+  put(vK.rgb*(acc.x*.22+acc.y*.5+wash*.22)*vK.w+mix(vK.rgb,vec3(1.),.4)*line*vK.w,halo*.3*vK.w);
 }`;
 type Attr = [string, number];
 class Sheet4 { // a stack of rectangles, all drawn with one call
@@ -74,6 +74,6 @@ export class Shells {
     const side = (a: number, z: number, R: number, t: number): [number, number] | null => { const D = Math.hypot(a, z); if (D <= R * 1.02) return [-1, 1]; const th = Math.atan2(a, z), q = Math.asin(R / D), lo = th - q, hi = th + q, L = Math.PI / 2 - 0.01; if (lo > L || hi < -L) return null; const x0 = lo < -L ? -1 : Math.tan(lo) / t, x1 = hi > L ? 1 : Math.tan(hi) / t; return x0 > 1 || x1 < -1 ? null : [Math.max(-1, x0 - pad), Math.min(1, x1 + pad)]; };
     this.B.n = 0; for (const s of this.balls) { if (s.r <= 0 || s.line + s.fill + s.net <= 0.003) continue; const c = sub(s.c, v.pos), a = dot(c, X), b = dot(c, Y), z = dot(c, Z), h = side(a, z, s.r, tx), w = side(b, z, s.r, ty); if (!h || !w) continue; this.B.put({ aB: [h[0], w[0], h[1], w[1]], aC: [...c, s.r], aI: [s.fill, s.line, s.net, s.mark ? 1 : 0], aK: [...s.col, s.wash], aU: norm(s.c) }); } this.B.done();
     this.H.n = 0; for (const s of this.horns) { if (s.L < 1 || s.k <= 0.003) continue; const c = sub(s.tip, v.pos), R = s.L * Math.min(12, Math.tan(s.mu)), mid: V3 = [c[0] + s.back[0] * s.L * 0.5, c[1] + s.back[1] * s.L * 0.5, c[2] + s.back[2] * s.L * 0.5], q = Math.hypot(R, s.L * 0.5), h = side(dot(mid, X), dot(mid, Z), q, tx), w = side(dot(mid, Y), dot(mid, Z), q, ty); if (!h || !w) continue; this.H.put({ aB: [h[0], w[0], h[1], w[1]], aC: [...c, s.L], aD: [...s.back, s.mu], aK: [...s.col, s.k], aS: [s.step, s.run % s.step, 0] }); } this.H.done();
-    if (this.B.n + this.H.n) { r.setRenderTarget(null); r.render(this.scene, this.cam); } void len;
+    if (this.B.n + this.H.n) { r.setRenderTarget(null); r.render(this.scene, this.cam); }
   }
 }

@@ -76,6 +76,8 @@ export function onBoard(f: Flight, b: Body, t: number): { fuel: Fuel; t: number 
   const V = f.vehicle, s = stateAt(b, t), out: { fuel: Fuel; t: number }[] = []; for (const st of V.stages) if (b.parts.includes(st.id)) out.push({ fuel: st.eng[0].fuel, t: b.stage === st.id || !b.main ? s.prop : st.prop });
   for (const g of V.straps ?? []) for (let j = 0; j < g.count; j++) if (b.parts.includes(g.id + j)) { if (!b.main) { if (g.eng[0].fuel !== 'solid') out.push({ fuel: g.eng[0].fuel, t: s.prop }); continue; } const q = b.fires.filter(x => b.engines[x.eng].part === g.id + j), a = Math.min(1e9, ...q.map(x => x.t0)), z = a + (g.burn ?? 120); out.push({ fuel: g.eng[0].fuel, t: g.prop * clamp(1 - (t - a) / (z - a)) }); } return out.filter(x => x.t > 0.01);
 }
+/** Above this there is too little air to push on, and an explosion sends out no wave worth the name. */
+export const airless = (h: number) => air(h).p < 2;
 /** TNT that would do the same harm, in kg. Tanks that are cut open in flight have less time to mix than tanks that fall on a pad. */
 export const tntOf = (left: { fuel: Fuel; t: number }[], h: number) => left.reduce((a, x) => a + x.t * 1000 * SHARE[x.fuel], 0) * mix(1, 0.5, smooth(30, 250, h));
 export function blast(o: { name: string; body: string; t0: number; c: V3 }, kg: number, share = 0): Wave {
@@ -95,7 +97,7 @@ export function wavesOf(f: Flight): Wave[] {
     mine.sort((x, y) => x.t0 - y.t0); for (let i = 0; i < mine.length;) { let j = i + 1; while (j < mine.length && mine[j].t0 - mine[j - 1].t0 < 1.3) j++; const g = mine.slice(i, j), top = g.reduce((x, y) => y.over(100) >= x.over(100) ? y : x); for (const w of g) if (w !== top) w.marks = []; i = j; } out.push(...mine); // only the strongest of a quick run leaves rings
     if (loud(b)) for (const d of dashesOf(b)) for (const [t, down] of [[d.a, false], [d.z, true]] as const) { if (t >= b.t1 || (down ? !d.slows : !d.grows || !b.main)) continue; const s = stateAt(b, t); if (s.pa < 1500) continue; const L = b.len, k = down ? 1.45 : 1.2, g = down ? 1.9 * Math.sqrt(SEA / s.pa) : 1; /* a boom is given as the ground gets it: doubled by the echo */ if (down === (s.vr < 0)) out.push(weak({ kind: down ? 'boom' : 'mach', name: down ? 'Sonic boom' : 'Past the speed of sound', body: b.id, t0: t, c: s.p, h: s.alt }, r => crack(k, L, r, s.pa, down ? 1 : 0) * g, 120)); }
   }
-  for (const q of f.booms ?? []) out.push(blast({ name: 'Blast wave', body: q.id, t0: q.t, c: q.p }, q.tnt, q.share)); return out.sort((x, y) => x.t0 - y.t0);
+  for (const q of f.booms ?? []) if (!airless(q.h)) out.push(blast({ name: 'Blast wave', body: q.id, t0: q.t, c: q.p }, q.tnt, q.share)); return out.sort((x, y) => x.t0 - y.t0);
 }
 /** Seconds after which a wave gets to a place. */
 export const arrive = (w: Wave, p: V3) => w.when(len(sub(p, w.c)));

@@ -52,7 +52,7 @@ export class FlightView {
   /** Blows up what flies under that name. The flight is cut short there; `mend` takes it back. */
   blow(o: { t: number; id: string; real?: boolean; why?: string; name?: string }) {
     const b = bodyAt(this.f, o.id, o.t), undo = b && explode(this.f, o); if (!b || !undo) return false; const q = this.f.booms!.at(-1)!, w = this.f.bodies.find(x => x.id === q.wreck)!, wave = wavesOf(this.f).find((x: Wave) => x.kind === 'blast' && x.t0 === q.t), g = new THREE.Group(); this.e.scene.add(g); const run: Run = { b: w, g, span: [-q.size * 0.32, q.size * 0.32] }; this.runs.push(run); const st = this.f.vehicle.stages.find(x => b.parts.includes(x.id)); let shot: [number, Shot] | null = null;
-    if (w.main) { const d = Math.max(520, q.size * 3.1), thin = smooth(0.15, 0.01, stateAt(b, q.t).rho), up = norm(q.p), sd = sunDir(this.f.mission.t0 + q.t); void up; void sd; shot = [q.t, { mode: 'chase', focus: 'main', az: 104, el: mix(9, 4, thin), d: 2.4, far: thin > 0.5 ? [880, 32, 12000] : [d, 150, d + 5200], t0: q.t, turn: 1 }]; }
+    if (w.main) { const d = Math.max(520, q.size * 3.1), thin = smooth(0.15, 0.01, stateAt(b, q.t).rho); shot = [q.t, { mode: 'chase', focus: 'main', az: 104, el: mix(9, 4, thin), d: 2.4, far: thin > 0.5 ? [880, 32, 12000] : [d, 150, d + 5200], t0: q.t, turn: 1 }]; }
     this.fates.push({ burst: new Burst(this.e, q, w, st?.dia ?? b.dia, /starship|zhuque/.test(this.f.vehicle.id), wave), run, undo, shot }); return true;
   }
   mend() { const q = this.fates.pop(); if (!q) return false; q.undo(); q.burst.dispose(); q.run.g.removeFromParent(); this.runs = this.runs.filter(r => r !== q.run); return true; }
