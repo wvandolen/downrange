@@ -10,7 +10,7 @@ out vec4 o;
 uniform sampler2D uDay,uNight,uCoast,uHeight,uMoon,uPatchI,uPatchO;
 uniform vec3 uSE,uSN,uCamL; uniform vec2 uHalf,uRange; uniform float uHasPatch;
 uniform vec3 uPal[4]; uniform vec4 uPalP; uniform vec3 uWater;
-uniform vec3 uMoonDir; uniform float uTime,uVolMax,uGlow; uniform int uSteps; uniform float uN2s;
+uniform vec3 uMoonDir; uniform float uTime,uVolMax,uGlow,uMoonK; uniform int uSteps; uniform float uN2s;
 uniform vec4 uFire,uFlood; uniform vec3 uFireC; uniform float uTexK;
 #ifdef COMPOSITE
 uniform sampler2D uScene,uCloud; uniform vec2 uCRes;
@@ -25,7 +25,7 @@ vec3 flatCloud(vec3 p,vec3 n,float fp,out float a){
   float g1=textureLod(uCloudMap,llUV(normalize(n+e*s)),lod).r-textureLod(uCloudMap,llUV(normalize(n-e*s)),lod).r;
   float g2=textureLod(uCloudMap,llUV(normalize(n+t*s)),lod).r-textureLod(uCloudMap,llUV(normalize(n-t*s)),lod).r;
   vec3 nn=normalize(n-(e*g1+t*g2)*.55); float cs=dot(n,uSun); float l=sat(dot(nn,uSun)*.8+.2*sat(cs*4.));
-  return uE0*sunT(5.,cs)*l*mix(.2,.29,m)+skyIrr(5.,cs)*.24+uE0*vec3(.0001,.00013,.0002)*(.3+max(0.,dot(n,uMoonDir)));
+  return uE0*sunT(5.,cs)*l*mix(.2,.29,m)+skyIrr(5.,cs)*.24+uE0*vec3(.0001,.00013,.0002)*(.3+max(0.,dot(n,uMoonDir)))*uMoonK;
 }
 float lamps(vec2 q,float s,float fp,float dn){ vec2 c=floor(q/s), f=fract(q/s)-.5; float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); vec2 j=(vec2(fract(h*57.31),fract(h*91.73))-.5)*.6; float w=max(.085,fp/s*.75), avg=dn*.022; float k=step(1.-dn,h)*exp(-dot(f-j,f-j)/(w*w))*.0072/(w*w)*(.5+fract(h*33.7)); return mix(k,avg,smoothstep(.35,.9,fp/s)); }
 vec3 surface(vec3 d,float t,vec3 n,float cs){
@@ -46,7 +46,7 @@ vec3 surface(vec3 d,float t,vec3 n,float cs){
   const mat2 r1=mat2(.8,.6,-.6,.8), r2=mat2(.28,.96,-.96,.28); vec4 a1=tn(loc,61.,fp),a2=tn(r1*loc+3.1,13.,fp),a3=tn(r2*loc+7.7,3.7,fp),a4=tn(r1*loc.yx+1.3,.71,fp),a5=tn(r2*loc.yx,.123,fp),a6=tn(loc,.021,fp);
   sd+=(a2.r-.5)*mix(3.,.35,near)*mix(1.,.12,wI)+(a4.r-.5)*.05*(1.-wI);
   float land=smoothstep(-fp*.6-.004,fp*.6+.004,sd);
-  float irr=dot(vec3(.3,.6,.1),skyIrr(0.,cs)); vec3 sunE=uE0*sunT(0.,cs), sky=skyIrr(0.,cs)+uE0*vec3(.00042,.00055,.0008)*(.25+max(0.,dot(n,uMoonDir)));
+  float irr=dot(vec3(.3,.6,.1),skyIrr(0.,cs)); vec3 sunE=uE0*sunT(0.,cs), sky=skyIrr(0.,cs)+uE0*vec3(.00042,.00055,.0008)*(.25+max(0.,dot(n,uMoonDir)))*uMoonK;
   // cloud shadow
   float sh=1.; { float csc=max(cs,.1); vec3 qp=p+uSun*(1.6/csc)+n*.0; vec3 nq=normalize(uUp*(R+uH)+qp); float l=max(1.,log2(max(fp,.12)/.133)); float c=coverage(qp,nq,max(0.,log2(fp/9.8))); float hh=mix(1.35,1.7,c);
     float dn=cloudD(qp,hh,c,l,false)+cloudD(qp+uSun*.5/csc,hh+.5,c,l,false)*.7; float fl=smoothstep(.2,.9,c)*.75; float w=smoothstep(uVolMax*.6,uVolMax,t); sh=mix(max(.08,exp(-dn*7.)),1.-fl,w); sh=mix(1.,sh,smoothstep(0.,.05,cs)); }

@@ -6,7 +6,7 @@ import type { Up } from '../data/upcoming';
 import { padOf, Site, SITES, SMAP } from '../app/load';
 import { sunDir, dot, upAt } from '../sim/earth';
 import type { Mission } from '../sim/types';
-import { dateHere, dateUTC, h, icon, n0, swap, timeHere, timeUTC, txt } from './dom';
+import { dateHere, dateUTC, h, icon, n0, PHONE, swap, timeHere, timeUTC, txt } from './dom';
 import { PORTRAIT } from './instruments';
 import { Line, lineKey, lineOf, LINES, plate } from './plate';
 type Tab = 'next' | 'flown' | 'rockets' | 'sites' | 'plan';
@@ -46,7 +46,7 @@ export class Board {
   show(p: Pick | null) {
     this.ticket?.remove(); this.ticket = null; if (!p) { this.mark(''); this.on.look(null); return; } const s = p.site, pd = padOf(p.m), P = PORTRAIT[p.m.vehicle], o = p.m.orbit, inc = o.inc ?? 0; this.on.look(p);
     this.ticket = h('section', { class: 'ticket', style: { '--c': p.line.c, '--onc': p.line.ink }, 'aria-label': p.title }, h('div', { class: 'sign' }, plate(s.code, pd.id, p.line, 58), h('div', null, h('h2', null, s.name), h('p', null, s.native !== s.name ? `${s.native}, ${s.country}` : s.place)), h('button', { class: 'x', 'aria-label': 'Close', onclick: () => this.show(null) }, icon('close'))),
-      h('div', { class: 'rail' }, h('span', null, pd.name), h('span', null, `Orbit, ${inc.toFixed(1)}° to the equator`)), h('div', { class: 'body' }, h('h3', null, p.title), h('div', { class: 'when' }, p.when, p.whenNote ? h('small', null, p.whenNote) : null), h('p', null, `${p.rocket}. ${p.state}.`.replace('..', '.')), p.note ? h('p', null, p.note) : null, h('div', { class: 'go' }, h('button', { class: 'btn', onclick: () => this.on.fly(p.m, p.line) }, icon('play', 18), 'Fly this launch'), p.live ? h('button', { class: 'btn plain', onclick: () => this.on.fly(p.m, p.line, Date.now() / 1000 - p.t) }, 'Where it is now') : null)), h('div', { class: 'pic' }, h('img', { src: `${this.base}rockets/${p.m.vehicle}.webp`, alt: '', width: P?.w, height: P?.h, style: { width: 'auto', height: 'auto' } }))); (matchMedia('(max-width:980px),(max-aspect-ratio:1/1)').matches ? this.root : this.world).append(this.ticket);
+      h('div', { class: 'rail' }, h('span', null, pd.name), h('span', null, `Orbit, ${inc.toFixed(1)}° to the equator`)), h('div', { class: 'body' }, h('h3', null, p.title), h('div', { class: 'when' }, p.when, p.whenNote ? h('small', null, p.whenNote) : null), h('p', null, `${p.rocket}. ${p.state}.`.replace('..', '.')), p.note ? h('p', null, p.note) : null, h('div', { class: 'go' }, h('button', { class: 'btn', onclick: () => this.on.fly(p.m, p.line) }, icon('play', 18), 'Fly this launch'), p.live ? h('button', { class: 'btn plain', onclick: () => this.on.fly(p.m, p.line, Date.now() / 1000 - p.t) }, 'Where it is now') : null)), h('div', { class: 'pic' }, h('img', { src: `${this.base}rockets/${p.m.vehicle}.webp`, alt: '', width: P?.w, height: P?.h, style: { width: 'auto', height: 'auto' } }))); (matchMedia(PHONE).matches ? this.root : this.world).append(this.ticket);
   }
   // ------------------------------------------------------------------ everything flown
   private flown() {

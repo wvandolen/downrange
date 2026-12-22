@@ -1,10 +1,10 @@
 // Rocket noise from nothing but filtered noise. It arrives late, the way it does when you stand three miles away.
 export class Sound {
-  on = false; private c: AudioContext | null = null; private out!: GainNode; private rum!: GainNode; private lp!: BiquadFilterNode; private crk!: GainNode; private wind!: GainNode; private wf!: BiquadFilterNode; private hum!: GainNode; private boom!: GainNode; private last = 0;
+  on = false; private c: AudioContext | null = null; private out!: GainNode; private rum!: GainNode; private lp!: BiquadFilterNode; private crk!: GainNode; private wind!: GainNode; private wf!: BiquadFilterNode; private hum!: GainNode; private boom!: GainNode; private last = 0; end!: AudioNode;
   toggle() { this.on = !this.on; if (this.on && !this.c) this.build(); if (this.c) { if (this.on) void this.c.resume(); this.out.gain.setTargetAtTime(this.on ? 0.9 : 0, this.c.currentTime, 0.1); } return this.on; }
   private build() {
     const c = this.c = new AudioContext(), S = c.sampleRate, buf = (sec: number, f: (d: Float32Array) => void) => { const b = c.createBuffer(1, S * sec, S); f(b.getChannelData(0)); const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s; }, G = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; }, F = (t: BiquadFilterType, f: number, q = 0.7) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; };
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(c.destination); this.out = G(0); this.out.connect(comp);
+    const comp = c.createDynamicsCompressor(), lim = c.createDynamicsCompressor(), sub = F('highpass', 32, 0.7), trim = G(0.42); comp.threshold.value = -20; comp.ratio.value = 4; lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; this.out = G(0); this.out.connect(sub); sub.connect(trim); trim.connect(comp); comp.connect(lim); lim.connect(c.destination); this.end = lim;
     const brown = buf(7, d => { let y = 0; for (let i = 0; i < d.length; i++) { y = (y + (Math.random() * 2 - 1) * 0.02) / 1.008; d[i] = y * 5.5; } const n = 4000; for (let i = 0; i < n; i++) d[i] = d[i] * i / n + d[d.length - n + i] * (1 - i / n); });
     const white = buf(5, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
     // crackle: sharp one-sided pressure jumps riding on the roar, bunched together by a slow random envelope
