@@ -106,7 +106,18 @@ def shots():
     for f, at in [(587.3, 0), (880, 0.24), (740, 0.48)]: b = bell(f); i = int(at * SR); y[i:i + len(b)] += b[:n - i]
     hit('chime', np.stack([y, np.roll(y, 90)]), 64); t = T(1.1); hit('doors', wide(g(1.1, hay(700, 1, 0.9)) * np.sin(np.pi * np.clip(t / 0.85, 0, 1)) ** 1.5 + 0.9 * np.sin(2 * np.pi * 70 * t) * np.exp(-((t - 0.86) / 0.03) ** 2) * 2, g(1.1, hay(1500, 1, 1)) * np.sin(np.pi * np.clip(t / 0.85, 0, 1)) ** 2), 64)
 
-for part in (jets, hull, surroundings, shots):
+def burst():   # a rocket blowing up: one hard shock, the fireball tearing itself apart, and a long roll over open ground
+    global rng; rng = np.random.default_rng(23); s = 7.5; t = T(s); g = lambda f: spectrum(len(t), f); L = 0.085; u = (t - 0.02) / L; w = np.where((u >= 0) & (u <= 3.2), (1 - u) * np.exp(-1.25 * np.clip(u, 0, None)), 0)   # Friedlander's curve: up at once, down below normal, and back
+    body = eq(np.concatenate([w, np.zeros(SR)]), lp(7000, 1))[:len(t)] * 1.25; on = np.clip((t - 0.03) / 0.1, 0, 1); out = np.zeros((2, len(t)))
+    for k in range(2):
+        tear = g(hay(95, 1, 0.7)) * on * np.exp(-t / 0.62) * slow(len(t), 4, 26, 0.4); crack = steepen(g(hay(240, 1, 0.85)), 6.0) * on * np.exp(-t / 0.5) * slow(len(t), 8, 40, 0.7); roll = g(hay(58, 1, 0.85)) * (1 - np.exp(-t / 0.35)) * np.exp(-t / 1.9) * slow(len(t), 0.8, 5, 0.55)
+        for e in np.sort(rng.uniform(0.35, 2.6, 7)): i = int(e * SR); n = int(0.5 * SR); roll[i:i + n] += g(hay(180, 1, 1))[:n] * np.exp(-np.arange(n) / SR / 0.09) * rng.uniform(0.5, 1.5) * np.exp(-e / 1.4)   # tanks and motors going off one by one
+        out[k] = body + 0.3 * tear + 0.16 * crack + 0.2 * roll + 0.75 * np.sin(2 * np.pi * (27 * t + 26 * 0.12 * (1 - np.exp(-t / 0.12)))) * np.exp(-t / 0.4) * on
+    hit('burst', np.tanh(out / np.abs(out).max() * 1.9), 88)
+
+if sys.argv[1:] == ['+burst']:   # one new sound at the end of the box, the rest left as it is
+    index = json.load(open(f'{OUT}/sound.json')); hits = open(f'{OUT}/hits.mp3', 'rb').read(); old = index['hits'].pop('burst', None); hits = hits[:old[0]] if old else hits; burst(); open(f'{OUT}/hits.mp3', 'wb').write(hits); json.dump(index, open(f'{OUT}/sound.json', 'w'), separators=(',', ':')); print(stats[-1]); sys.exit()
+for part in (jets, hull, surroundings, shots, burst):
     if len(sys.argv) < 2 or part.__name__ in sys.argv[1:]: part()
 if len(sys.argv) < 2: open(f'{OUT}/hits.mp3', 'wb').write(hits); json.dump(index, open(f'{OUT}/sound.json', 'w'), separators=(',', ':'))
 for s in stats: print('%-9s %5.2f s  rms %6.1f dB  peak %5.1f dB  skew %5.2f  skew of slope %6.2f' % s)

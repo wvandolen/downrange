@@ -14,6 +14,8 @@ const EMPTY = new Set('1966-107 1966-F12 1967-009 1967-105 1967-107 1968-029 196
 /** Soyuz 1, Soyuz 11, STS-51-L and STS-107: the crews did not come home, and nobody should put words in their mouths. */
 const LOST = new Set(['1967-037', '1971-053', '1986-F01', '2003-003']);
 export const crewed = (m: Mission) => !LOST.has(m.id) && /^(artemis-2|apollo-11|demo-2|sts-1|soyuz-ms-29|vostok-1|friendship-7|gemini-3|shenzhou-5)$/.test(m.id) || (!EMPTY.has(m.id) && !LOST.has(m.id) && PEOPLE.some(r => r.test(m.name)));
+/** Somebody was on board, whatever became of the flight. */
+export const manned = (m: Mission) => LOST.has(m.id) || crewed(m);
 export type House = 'falcon' | 'starship' | 'sls' | 'shuttle' | 'apollo' | 'capsule' | 'ula' | 'blue' | 'electron' | 'europe' | 'russia' | 'china' | 'india' | 'japan' | 'plain';
 /** Whose control room it is. A rocket drawn with a stand-in keeps to words that fit any rocket. */
 export function house(f: Flight, country: string): { house: House; set: 'a' | 'b'; packs: string[] } {
@@ -117,6 +119,8 @@ export function script(f: Flight, country: string, dur: (id: string) => number):
     const read = (list: number[], pre: string, of: (s: State) => number) => { for (const x of list) { const t = first(s => of(s) >= x, 8, seco - 4); if (t < 1e8) put(t, G(pre + x), 3, 0.6); } }; read(ALTS, 'a', s => s.alt / 1000); read(SPEEDS, 'v', s => s.speed * 3.6 / 1000); read(DOWNS, 'd', s => s.down / 1000);
     const rel = at('rel'), wings = !V.capsule && !FLAT.test(`${m.name} ${m.payloadName ?? ''}`) && (m.payload ?? 0) > 0.15 && new Date(m.t0 * 1000).getUTCFullYear() > 1964; if (rel < 1e8 && wings && H !== 'china' && H !== 'russia') say(rel + 42, G('wings')); if (rel < 1e8 && H !== 'china') say(rel + (V.capsule ? 84 : 66), G('bye'), 60);
   }
+  // ---- when something blows up, nobody goes on reading from the plan
+  for (const q of f.booms ?? []) { const all = f.bodies.find(b => b.id === q.wreck)?.main; if (all) for (let i = want.length - 1; i >= 0; i--) if (want[i].t > q.t - 0.4) want.splice(i, 1); else want[i].late = Math.min(want[i].late, q.t - 0.4 - want[i].t); if (!all) put(q.t + 0.9, G('ftsb'), 0, 3); else if (q.real) { put(q.t + 1.2, G('los'), 0, 3); put(q.t + 4.4, G('gone'), 0, 4); put(q.t + 9.5, G('save'), 0, 4); } else { put(q.t + 0.9, G('fts'), 0, 3); put(q.t + 7, G('save'), 0, 4); } }
   // ---- fit it all together: no two people talk at once
   const placed: { a: number; b: number; pri: number }[] = [], out: Cue[] = [], ROOM = [0.22, 0.45, 2.6, 6.5];
   for (const w of [...want].sort((a, b) => a.pri - b.pri || a.t - b.t)) {

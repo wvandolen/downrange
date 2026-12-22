@@ -4,6 +4,7 @@ import { UPCOMING, Up } from '../data/upcoming';
 import { VMAP } from '../data/vehicles';
 import type { Mission } from '../sim/types';
 import { PadInfo, Site, SITES, SMAP } from './load';
+import { LOSSES } from '../data/losses';
 import { asset } from './files';
 export interface Row { i: number; tag: string; t: number; hasTime: boolean; rocket: string; family: string; name: string; site: Site; pad: PadInfo; padName: string; agency: string; bloc: string; ok: boolean; orbit: string; inc: number | null }
 export interface Log { rows: Row[]; through: string; source: string }
@@ -46,7 +47,7 @@ const curated = new Map<number, Mission>(); for (const m of MISSIONS) curated.se
 export function curatedFor(r: Row) { for (const d of [0, -1, 1]) { const m = curated.get(Math.round(r.t / 600) + d); if (m && m.site === r.site.id && Math.abs(m.t0 - r.t) < 700) return m; } return undefined; }
 export function missionOfRow(r: Row): Mission {
   const c = curatedFor(r); if (c) return c; const [model, exact] = modelFor(r.rocket, r.family, r.name); let t0 = r.t; if (!r.hasTime) t0 = Math.floor(r.t / 86400) * 86400 + ((12 - r.site.lon / 15) % 24 + 24) % 24 * 3600;
-  return generic({ id: r.tag, name: r.name, model, site: r.site, pad: r.pad, t0, orbit: r.orbit, inc: r.inc, asStandIn: !exact, rocket: r.rocket, exact: false, note: '', outcome: r.ok ? 'Success' : 'Failure' });
+  const x = LOSSES[r.tag], m = generic({ id: r.tag, name: r.name, model, site: r.site, pad: r.pad, t0, orbit: r.orbit, inc: r.inc, asStandIn: !exact, rocket: r.rocket, exact: false, note: x?.why ?? '', outcome: r.ok ? 'Success' : 'Failure' }); if (x?.times) m.times = x.times; return m;
 }
 export function missionOfUp(u: Up): Mission {
   if (u.mission) return MISSIONS.find(m => m.id === u.mission)!; const s = SMAP[u.site], p = s.pads.find(p => p.id === u.pad) ?? s.pads[0]; let t0 = Date.parse(u.t) / 1000; if (u.prec !== 'min') t0 = Math.floor(t0 / 86400) * 86400 + ((13 - s.lon / 15) % 24 + 24) % 24 * 3600;

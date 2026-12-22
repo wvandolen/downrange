@@ -50,7 +50,7 @@ void main(){
   }
   // ---- fire and smoke
   { vec4 f=textureLod(tFx,u,0.), s0=textureLod(tB0,u,0.), s1=textureLod(tB1,u,0.); float al=sat(f.a); vec3 q=ok(s0.rgb*.6+s1.rgb*.4); float Lr=max(q.r,max(q.g,q.b)), L=Lr*uExp;
-    col*=1.-al*.9; float sm=smoothstep(.075,.16,al/max(Lr,1e-4)), v=log2(1.+L*9.)*mix(1.55,1.05,sm), k=fwidth(v), z=abs(fract(v)-.5)/max(k,1e-5); float line=(1.-smoothstep(w*.5-.5,w*.5+.5,z))*smoothstep(.42,.2,k)*smoothstep(.0004,.004,k)*smoothstep(.34,.6,v);
+    col*=1.-al*.9; float sm=smoothstep(.075,.16,al/max(Lr,1e-4))*(1.-smoothstep(3.4,5.6,q.r/max(q.b,1e-4))*smoothstep(.05,.3,L)), v=log2(1.+L*9.)*mix(1.55,1.05,sm), k=fwidth(v), z=abs(fract(v)-.5)/max(k,1e-5); float line=(1.-smoothstep(w*.5-.5,w*.5+.5,z))*smoothstep(.42,.2,k)*smoothstep(.0004,.004,k)*smoothstep(.34,.6,v);
     float hot=smoothstep(3.6,7.5,v); vec3 lc=mix(mix(uCol,vec3(1.),hot*.85),uDim*1.35,sm); col+=lc*line*mix(1.,.8,sm); col+=mix(uCol,vec3(1.,.96,.9),smoothstep(5.,9.,v))*smoothstep(1.,9.5,v)*.34*(1.-sm*.75); }
   o=vec4(ok(col),1.);
 }`;

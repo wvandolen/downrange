@@ -8,10 +8,12 @@ import type { Line } from './plate';
 export type CamKey = 'auto' | CamMode | 'engines';
 export const CAMS: [CamKey, string][] = [['auto', 'Auto'], ['pad', 'Pad'], ['track', 'Telescope'], ['chase', 'Alongside'], ['onboard', 'On board'], ['engines', 'Engines'], ['map', 'Map']];
 export const RATES = [0.25, 1, 2, 5, 10, 25, 100, 1000];
-export interface FlightHooks { scrub(t: number): void; hold(b: boolean): void; jump(t: number): void; play(): void; rate(d: number): void; cam(k: CamKey): void; subject(id: string): void; sound(): void; hide(): void; exit(): void; display(): void; line(): void; measure(): void }
+export interface FlightHooks { scrub(t: number): void; hold(b: boolean): void; jump(t: number): void; play(): void; rate(d: number): void; cam(k: CamKey): void; subject(id: string): void; sound(): void; hide(): void; exit(): void; display(): void; line(): void; measure(): void; /** pressure waves on or off */ waves(): void; /** engines silent, so that the waves can be heard as bells */ bells(): void; /** Blows up whatever the camera follows; `undo` puts it together again. */ destruct(): void; undo(): void; fate(): Fate }
+/** What the destruct switch may do right now. */
+export interface Fate { /** people are, or were, on board */ crew: boolean; /** there is something to blow up */ can: boolean; name: string; /** something has blown up already: on command, or because the real one did */ gone: '' | 'cmd' | 'real' }
 export interface Tick { playing: boolean; rate: number; cam: CamKey; mode: CamMode; subject: string; now: number }
 /** The signs and the operator's console both do this. */
-export interface Face { root: HTMLElement; stage: HTMLElement; map: LineMap; info: Info; set(fv: FlightView, m: Mission, line: Line): void; update(t: number, o: Tick): void; sound(on: boolean): void; colours(): void; /** the button for the dimension lines on the flame */ measure(on: boolean): void; /** the engine whose flame was picked in the panel, if any */ jet: string }
+export interface Face { root: HTMLElement; stage: HTMLElement; map: LineMap; info: Info; set(fv: FlightView, m: Mission, line: Line): void; update(t: number, o: Tick): void; sound(on: boolean): void; colours(): void; /** the button for the dimension lines on the flame */ measure(on: boolean): void; /** Pressure waves shown, and heard as bells. Only the console has them. */ surf?(waves: boolean, bells: boolean): void; /** the engine whose flame was picked in the panel, if any */ jet: string }
 /** One vehicle, or the part of it that a readout is about. */
 export interface Sub { b: Body; parts: string[]; title: string; over: boolean; note: string }
 export class Info {

@@ -25,6 +25,7 @@ const both: Record<string, L> = {
   ...Object.fromEntries(ALTS.map(a => [`a${a}`, ['F', `Altitude ${say[a]} kilometers.`, `Altitude ${a} kilometres.`] as L])),
   ...Object.fromEntries(SPEEDS.map(v => [`v${v}`, ['F', `Speed ${say[v]} thousand kilometers per hour.`, `Speed ${th(v * 1000)} km/h.`] as L])),
   ...Object.fromEntries(DOWNS.map(d => [`d${d}`, ['F', `${cap(say[d])} kilometers downrange.`, `${th(d)} kilometres downrange.`] as L])),
+  los: ['T', 'Loss of signal.'], gone: ['F', 'We have lost the vehicle.'], fts: ['F', 'Flight termination. The vehicle is destroyed.'], ftsb: ['R', 'Flight termination on the booster.'], save: ['L', 'All stations, save your data.'],
 };
 
 const falcon: Record<string, L> = {

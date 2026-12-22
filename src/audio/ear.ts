@@ -1,6 +1,7 @@
 // Works out what a flight sounds like from where the camera is. Arithmetic only: sound.ts turns the numbers into something to hear.
 import { add, clamp, cross, dot, enu, len, mix, mul, norm, R, smooth, sub, sunDir, V3 } from '../sim/earth';
-import { levelOf, stateAt } from '../sim/fly';
+import { stateAt } from '../sim/fly';
+import { engines } from '../sim/waves';
 import type { Body, Flight, State } from '../sim/types';
 
 /** The microphone sits where the camera sits. */
@@ -18,11 +19,7 @@ export const play = (L: number) => 10 ** ((L - 150) * 0.43 / 20) * smooth(52, 78
 /** Air swallows high notes first. */
 const dull = (d: number) => 16000 / (1 + (d / 500) ** 0.75);
 
-/** Thrust in newtons, jet power in watts, and the width of all lit nozzles taken together. */
-export function engines(b: Body, t: number, pa: number) {
-  let F = 0, P = 0, A = 0, Y = 0, S = 0; b.engines.forEach((e, i) => e.eng.at.forEach((_, j) => { const l = levelOf(b, i, j, t); if (l < 0.02) return; const k = 1000 * Math.max(0, l * e.eng.vac - (e.eng.vac - e.eng.sl) * pa / 101325); F += k; P += 0.5 * k * e.eng.isp * 9.80665; A += e.eng.d * e.eng.d; Y += k * e.y; if (e.eng.fuel === 'solid') S += k; }));
-  return { F, P, De: Math.sqrt(A), y: F ? Y / F : 0, solid: F ? S / F : 0 };
-}
+export { engines };
 /** When the sound that arrives at time T left a moving body. Of several answers it gives the latest, which is the one the ear follows. */
 export function leftAt(b: Body, T: number, ear: V3): { t: number; s: State; d: number; c: number } | null {
   let t = Math.min(T, b.t1); for (let i = 0; i < 60; i++) { if (t < b.t0) return null; const s = stateAt(b, t), d = len(sub(s.p, ear)), c = cTo(s.alt), late = t + d / c - T; if (late < 0.003) return i === 0 && late < -0.003 ? null : { t, s, d, c }; t -= late / (1 + s.speed / c); } return null;
@@ -66,11 +63,11 @@ export function rest(f: Flight, T: number, m: Mic, focus: Body): Rest {
 /** A short sound with a place and a time of its own. */
 export interface Bang { t: number; hit: string; b: Body | null; /** Metres up the vehicle. */ y: number; /** dB when heard from 50 m. */ g: number; rate: number; /** Comes from the control room, not from outside. */ room?: boolean }
 export function bangs(f: Flight, span: (b: Body) => [number, number], open = 1e9): Bang[] {
-  const V = f.vehicle, out: Bang[] = [], main = (t: number) => { const M = f.bodies.filter(b => b.main); return M.find(b => t < b.t1) ?? M[M.length - 1]; }, dia = (b: Body) => clamp((4 / Math.max(0.8, b.dia)) ** 0.3, 0.75, 1.6), put = (t: number, hit: string, b: Body, y: number, g: number, r = 1) => { out.push({ t, hit, b, y, g, rate: dia(b) * r }); }, room = (t: number, hit: string, g: number) => { if (f.ok && !/^Failure/.test(f.mission.outcome ?? '')) out.push({ t, hit, b: null, y: 0, g, rate: 1, room: true }); };
+  const V = f.vehicle, out: Bang[] = [], main = (t: number) => { const M = f.bodies.filter(b => b.main); return M.find(b => t < b.t1) ?? M[M.length - 1]; }, dia = (b: Body) => clamp((4 / Math.max(0.8, b.dia)) ** 0.3, 0.75, 1.6), put = (t: number, hit: string, b: Body, y: number, g: number, r = 1) => { out.push({ t, hit, b, y, g, rate: dia(b) * r }); }, room = (t: number, hit: string, g: number) => { if (f.ok && !f.booms?.length && !/^Failure/.test(f.mission.outcome ?? '')) out.push({ t, hit, b: null, y: 0, g, rate: 1, room: true }); };
   const has = (id: string) => f.events.some(e => e.id === id), low = (b: Body) => span(b)[0], top = (b: Body) => span(b)[1];
   for (const b of f.bodies) if (b.kind !== 'fairing' && b.engines.length) { // engines catching and going out
     const on: [number, number][] = []; for (const q of [...b.fires].sort((x, y) => x.t0 - y.t0)) { const l = on.find(z => q.t0 < z[1] + 1); if (l) l[1] = Math.max(l[1], q.t1); else on.push([q.t0, q.t1]); }
-    for (const [t0, t1] of on) { const first = t0 <= 0.6 && b.id === f.bodies[0].id; if (t0 > b.t0 + 0.05 || first) put(t0, 'ignite', b, low(b), first ? 0 : -4); if (t1 < b.t1 - 0.05 || !b.main) put(t1, 'shut', b, low(b), -7); } }
+    for (const [t0, t1] of on) { if (b.end === 'lost' && t0 >= b.t1) continue; const first = t0 <= 0.6 && b.id === f.bodies[0].id; if (t0 > b.t0 + 0.05 || first) put(t0, 'ignite', b, low(b), first ? 0 : -4); if (t1 < b.t1 - 0.05 || (!b.main && b.end !== 'lost')) put(t1, 'shut', b, low(b), -7); } }
   for (const e of f.events) {
     const b = main(e.t + 0.05), id = e.id;
     if (id === 'liftoff') { put(0, 'release', b, low(b), -9); if (V.straps?.some(s => s.eng[0].fuel === 'solid' && (s.ignite ?? 0) < 1)) put(0, 'ignite', b, low(b), 2, 0.8); }
