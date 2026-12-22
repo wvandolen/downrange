@@ -1,14 +1,15 @@
 // Thin-line drawing on a canvas that follows the size of its box. The operator's console is drawn with this.
-import { h } from './dom';
+import { calm, h } from './dom';
 export interface Tone { ink: string; dim: string; rule: string; wash: string; face: string; c: string; onc: string; warn: string; bad: string; lox: string; fuel: string }
 export const toneOf = (e: Element): Tone => { const s = getComputedStyle(e), v = (k: string) => s.getPropertyValue('--' + k).trim(); return { ink: v('ink'), dim: v('dim'), rule: v('rule'), wash: v('wash'), face: v('face'), c: v('c'), onc: v('onc'), warn: v('warn'), bad: v('bad'), lox: v('lox'), fuel: v('fuel') }; };
 type Al = 'l' | 'c' | 'r';
 export interface TextOpt { s?: number; a?: Al; w?: number; col?: string; num?: boolean; base?: 'm' | 'b' | 't'; bg?: string }
 export class Sheet {
+  private static t0 = -1e9; private static n = 0; private wait = Sheet.n++ % 5 * 110; private cut = false; static wake() { Sheet.t0 = calm() ? -1e9 : performance.now(); }
   cv = h('canvas'); g = this.cv.getContext('2d')!; w = 0; h = 0; tone!: Tone; private d = 1;
   constructor(public host: HTMLElement, label = '') { if (label) { this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', label); } host.append(this.cv); new ResizeObserver(() => { this.w = host.clientWidth; this.h = host.clientHeight; }).observe(host); }
   /** Clears the sheet. False while it is out of sight, so nothing is drawn for nobody. */
-  begin(tone: Tone) { if (this.w < 24 || this.h < 24) return false; this.tone = tone; const d = Math.min(3, devicePixelRatio || 1), W = Math.round(this.w * d), H = Math.round(this.h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.d = d; const g = this.g; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, this.w, this.h); g.lineJoin = 'round'; g.lineCap = 'butt'; g.setLineDash([]); g.globalAlpha = 1; return true; }
+  begin(tone: Tone) { if (this.w < 24 || this.h < 24) return false; if (this.cut) { this.cut = false; this.g.restore(); } this.tone = tone; const d = Math.min(3, devicePixelRatio || 1), W = Math.round(this.w * d), H = Math.round(this.h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.d = d; const g = this.g; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, this.w, this.h); g.lineJoin = 'round'; g.lineCap = 'butt'; g.setLineDash([]); g.globalAlpha = 1; const u = (performance.now() - Sheet.t0 - this.wait) / 760; if (u < 1) { const x = this.w * Math.max(0, u) ** 0.8; this.vl(x, 0, this.h, tone.c); g.save(); g.beginPath(); g.rect(0, 0, x, this.h); g.clip(); this.cut = true; } return true; }
   /** Snaps to a pixel edge, so that hairlines stay hairlines. */
   px(v: number) { return (Math.round(v * this.d) + 0.5) / this.d; }
   line(x0: number, y0: number, x1: number, y1: number, col: string, w = 1, dash?: number[], off = 0) { const g = this.g; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.strokeStyle = col; g.lineWidth = w; if (dash) { g.setLineDash(dash); g.lineDashOffset = off; } g.stroke(); if (dash) { g.setLineDash([]); g.lineDashOffset = 0; } }

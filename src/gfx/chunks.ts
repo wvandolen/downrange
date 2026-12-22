@@ -76,3 +76,7 @@ float cloudD(vec3 p,float h,float c,float lod,bool fine){
   float d=sat(x*7.); float lf=smoothstep(1.,3.6,lod); return mix(d,smoothstep(.25,1.,c)*.22*gr,lf);
 }
 `;
+
+/** Distance along a ray (world axes, from the camera) to the smooth surface of the Earth. The ground is painted by the planet shader and is not in the depth buffer, so anything that glows or drifts has to ask here whether it is below it. `uGnd`: up at the camera, and its height in metres. */
+export const GROUND = /* glsl */`
+uniform vec4 uGnd; float groundD(vec3 d){ float r=6371000.+uGnd.w, m=dot(d,uGnd.xyz)*r, c=uGnd.w*(12742000.+uGnd.w), D=m*m-c; return m<0.&&D>0.?c/(sqrt(D)-m):1e9; }`;

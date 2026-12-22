@@ -5,7 +5,7 @@ import { levelOf, stateAt } from '../sim/fly';
 import { clamp } from '../sim/earth';
 import type { Flight, Mission, State } from '../sim/types';
 import { padOf, SMAP } from '../app/load';
-import { clock, dateUTC, fx, h, icon, n0, s as svg, short, sig, swap, timeUTC, txt } from './dom';
+import { again, clock, dateUTC, fx, h, icon, n0, s as svg, short, sig, swap, timeUTC, txt } from './dom';
 import { CAMS, Face, FlightHooks, Info, lower, Sub, Tick } from './info';
 import { Instruments } from './instruments';
 import { LineMap, Stop } from './linemap';
@@ -24,6 +24,7 @@ class Veh {
   }
 }
 export class FlightUI implements Face {
+  private stopK = '';
   info = new Info();
   root: HTMLElement; stage: HTMLElement; private A = new Veh('a'); private B = new Veh('b'); private clk = h('span', { class: 'clk' }); private si = h('i'); private sb = h('b'); private se = h('em'); private stop: HTMLElement; private bPlay: HTMLButtonElement; private rt = h('button', { class: 'x', title: 'Tap for real time' }); map: LineMap; inst: Instruments; private cams: HTMLElement; private camB = new Map<string, HTMLElement>(); private skip: HTMLButtonElement; bSound: HTMLButtonElement; private fv!: FlightView; private f!: Flight; private last = 0; private lastSlow = 0; private subs = ''; bInst: HTMLButtonElement;
   constructor(base: string, private on: FlightHooks) {
@@ -33,7 +34,7 @@ export class FlightUI implements Face {
     this.stage = h('div', { class: 'stage' }); this.root = h('div', { id: 'flight', hidden: true }, this.stage, h('div', { class: 'bar' }, h('div', { class: 'la' }, this.A.title, this.A.note), h('div', { class: 'c' }, this.clk, this.stop, h('div', { class: 'ctl' }, ctl('prev', 'Previous stop', () => this.hop(-1)), this.bPlay, ctl('next', 'Next stop', () => this.hop(1)), h('button', { class: 'wide', 'aria-label': 'Slower', title: 'Slower', onclick: () => on.rate(-1) }, icon('minus')), this.rt, h('button', { 'aria-label': 'Faster', title: 'Faster', onclick: () => on.rate(1) }, icon('plus')))), h('div', { class: 'ra' }, this.B.title, this.B.note), this.A.root, m, this.B.root));
   }
   set(fv: FlightView, m: Mission, line: Line) {
-    this.fv = fv; const f = this.f = fv.f, st = SMAP[m.site], p = padOf(m), v = VMAP[m.vehicle]; this.root.style.setProperty('--c', line.c); this.root.style.setProperty('--onc', line.ink); this.info.set(fv); this.subs = ''; this.camB.clear(); this.A.reset(); this.B.reset();
+    this.fv = fv; const f = this.f = fv.f, st = SMAP[m.site], p = padOf(m), v = VMAP[m.vehicle]; this.root.style.setProperty('--c', line.c); this.root.style.setProperty('--onc', line.ink); this.info.set(fv); this.subs = ''; this.stopK = ''; this.camB.clear(); this.A.reset(); this.B.reset();
     swap(this.stage, h('div', { class: 'head' }, plate(st.code, p.id, line, 48), h('div', null, h('h1', null, m.name), h('p', null, `${m.standIn ? `${m.standIn}, drawn with ${v.name}` : v.name}. ${dateUTC(m.t0)}, ${timeUTC(m.t0)} UTC`))), h('div', { class: 'tools' }, this.bInst, this.bSound, h('button', { class: 'opt', 'aria-label': 'Display', title: 'Display', onclick: () => this.on.display() }, icon('look')), h('button', { class: 'keep', 'aria-label': 'Hide the signs', title: 'Hide the signs', onclick: () => this.on.hide() }, icon('hide')), h('button', { 'aria-label': 'Back to departures', title: 'Back to departures', onclick: () => this.on.exit() }, icon('close'))), this.cams, this.inst.root, this.skip);
     this.map.set(f); this.inst.set(f); this.inst.root.classList.remove('open'); this.bInst.setAttribute('aria-pressed', 'false'); this.last = 0; this.lastSlow = 0;
   }
@@ -42,7 +43,7 @@ export class FlightUI implements Face {
   colours() { this.map.colours(); }
   update(t: number, o: Tick) {
     const f = this.f, I = this.info, main = this.fv.mainAt(t), words = o.now - this.last > 80 || o.now < this.last, slow = o.now - this.lastSlow > 420 || o.now < this.lastSlow; if (words) this.last = o.now; if (slow) this.lastSlow = o.now;
-    txt(this.clk, clock(t)); const at = [...I.all].reverse().find(e => e.t <= t && t - e.t < 4), nx = I.nextOf(t); this.stop.classList.toggle('at', !!at); if (at) { txt(this.si, 'Now'); txt(this.sb, at.name); txt(this.se, ''); } else if (nx) { const d = nx.t - t; txt(this.si, d < 10 ? 'Arriving' : 'Next'); txt(this.sb, nx.name); txt(this.se, short(Math.ceil(d))); } else { const m = f.bodies.filter(b => b.main).at(-1)!; txt(this.si, 'Last stop'); txt(this.sb, m.endText ?? (m.end === 'orbit' ? 'In orbit' : 'Coasting')); txt(this.se, ''); }
+    txt(this.clk, clock(t)); const at = [...I.all].reverse().find(e => e.t <= t && t - e.t < 4), nx = I.nextOf(t); this.stop.classList.toggle('at', !!at); { const k = at ? 'now ' + at.id : nx?.id ?? 'end'; if (k !== this.stopK) { if (this.stopK) again(this.stop, 'roll'); this.stopK = k; } } if (at) { txt(this.si, 'Now'); txt(this.sb, at.name); txt(this.se, ''); } else if (nx) { const d = nx.t - t; txt(this.si, d < 10 ? 'Arriving' : 'Next'); txt(this.sb, nx.name); txt(this.se, short(Math.ceil(d))); } else { const m = f.bodies.filter(b => b.main).at(-1)!; txt(this.si, 'Last stop'); txt(this.sb, m.endText ?? (m.end === 'orbit' ? 'In orbit' : 'Coasting')); txt(this.se, ''); }
     this.map.draw(t, (o.now % 1000) / 1000); const [a, b] = I.subjects(t), sa = I.state(a.b, t), sb = a.b === b.b ? sa : I.state(b.b, t);
     if (words) { const q = I.propOf(a, t, sa), r = I.propOf(b, t, sb); this.A.set(a, t, I.lift(sa), f, q[0], q[1], true); this.B.set(b, t, I.lift(sb), f, r[0], r[1], true); }
     const fb = this.fv.focusBody ?? main, fs = fb === a.b ? sa : fb === b.b ? sb : I.state(fb, t); if (words) this.inst.update(t, fb, fs, this.fv.runOf(fb).span, I.thrust(fb, t, fs.pa), slow);

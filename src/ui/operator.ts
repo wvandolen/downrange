@@ -8,7 +8,7 @@ import { add, cross, OMEGA } from '../sim/earth';
 import { ST, tempsAt } from '../sim/thermal';
 import type { Body, Ev, Flight, Mission, State } from '../sim/types';
 import { padOf, SMAP } from '../app/load';
-import { clock, dateUTC, fx, h, icon, n0, short, sig, swap, timeUTC, txt } from './dom';
+import { again, clock, dateUTC, fx, h, icon, n0, short, sig, swap, timeUTC, txt } from './dom';
 import { CAMS, Face, FlightHooks, Info, lower, Tick } from './info';
 import { hatch, nice, Sheet, Tone, toneOf } from './ink';
 import type { Stop } from './linemap';
@@ -47,6 +47,9 @@ export class Operator implements Face {
     swap(this.stage, h('div', { class: 'ohead' }, plate(st.code, p.id, line, 40), h('div', null, h('h1', null, m.name), h('p', null, `${m.standIn ? `${m.standIn}, drawn with ${v.name}` : v.name}. ${dateUTC(m.t0)}, ${timeUTC(m.t0)} UTC`))), h('div', { class: 'otools' }, this.bSound, h('button', { 'aria-label': 'Display', title: 'Display', onclick: () => this.on.display() }, icon('look', 20)), h('button', { 'aria-label': 'Back to departures', title: 'Back to departures', onclick: () => this.on.exit() }, icon('close', 20))), h('div', { class: 'opills' }, this.bCam, this.bLine), this.list, this.hudBox, this.skip); this.list.hidden = true;
     this.map.set(f); this.colours(); this.survey(); this.writeLog();
   }
+  /** Powers the console up: panels flicker on, lamps are tested, drawings are plotted from left to right. */
+  wake() { Sheet.wake(); again(this.root, 'boot'); clearTimeout(this.woke); this.woke = window.setTimeout(() => this.root.classList.remove('boot'), 1600); }
+  private woke = 0;
   // ------------------------------------------------------------------------------------------ worked out once per flight
   private survey() {
     const f = this.f, I = this.info; this.paths = f.bodies.filter(b => b.main || b.kind === 'core' || (b.kind === 'strap' && (b.end === 'landed' || /0$/.test(b.id)))).map(b => { const a = Math.max(0, b.t0), z = Math.min(b.end === 'landed' && !b.main ? b.t1 - 400 : b.t1, f.mainEnd + 900), n = Math.max(2, Math.min(220, Math.ceil((z - a) / 3))), p: Pt[] = []; if (z > a) for (let i = 0; i <= n; i++) { const t = a + (z - a) * i / n, s = I.lift(I.state(b, t)); p.push({ t, x: s.down / 1000, y: s.alt / 1000 }); } return { b, p }; }).filter(q => q.p.length);
@@ -116,5 +119,5 @@ export class Operator implements Face {
     const st = SMAP[this.f.mission.site], hx = X(st.lon), hy = Y(st.lat); S.g.strokeStyle = T.c; g.lineWidth = 1.4; g.strokeRect(hx - 4, hy - 4, 8, 8); S.ring(S.w / 2, Y(la), 4.5, T.ink, 1.4, T.c); g.save(); g.setLineDash([3, 4]); g.beginPath(); for (let i = 0; i <= 60; i++) { const b = i / 60 * 2 * Math.PI, a2 = Math.asin(clamp(Math.sin(la / D) * Math.cos(cap / D) + Math.cos(la / D) * Math.sin(cap / D) * Math.cos(b), -1, 1)), o2 = Math.atan2(Math.sin(b) * Math.sin(cap / D) * Math.cos(la / D), Math.cos(cap / D) - Math.sin(la / D) * Math.sin(a2)) * D, x = S.w / 2 + o2 * k, y = Y(a2 * D); i && Math.abs(o2) < 179 ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = T.dim; g.lineWidth = 1; g.stroke(); g.restore(); const ping = (t % 2.4) / 2.4; g.globalAlpha = 1 - ping; S.ring(S.w / 2, Y(la), 5 + 16 * ping, T.c, 1.2); g.globalAlpha = 1; S.text(`${degs(la, 'N', 'S')}  ${degs(((lo + 540) % 360) - 180, 'E', 'W')}`, 8, S.h - 8, { s: 13, num: true, bg: T.face });
   }
 }
-const swap2 = (e: HTMLElement, a: string, b: string) => { const k = a + '|' + b; if (e.dataset.k === k) return; e.dataset.k = k; e.replaceChildren(h('b', null, a), b ? h('em', null, b) : ''); };
+const swap2 = (e: HTMLElement, a: string, b: string) => { const k = a + '|' + b; if (e.dataset.k === k) return; const other = e.dataset.a !== a; e.dataset.k = k; e.dataset.a = a; e.replaceChildren(h('b', null, a), b ? h('em', null, b) : ''); if (other) again(e, 'roll'); else e.classList.remove('roll'); };
 void smooth; type _E = Ev;

@@ -1,7 +1,7 @@
 // node tools/scan.mjs mission[,mission...] [WxH] [step]   -- flies missions frame by frame and reports sudden dark frames and shader pixels that are not numbers
-import { createRequire } from 'module'; const require = createRequire('/opt/npm-tools/node_modules/'); const { chromium } = require('playwright');
+import { launch } from './browser.mjs';
 const [ids, size = '260x300', step = '2'] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--no-proxy-server'] }), c = await b.newContext({ viewport: { width: w, height: h } }); await c.addInitScript(() => { globalThis.__bad = 1; try { localStorage.setItem('downrange.seen', '1'); } catch {} }); const p = await c.newPage();
+const b = await launch(), c = await b.newContext({ viewport: { width: w, height: h } }); await c.addInitScript(() => { globalThis.__bad = 1; try { localStorage.setItem('downrange.seen', '1'); } catch {} }); const p = await c.newPage();
 p.on('pageerror', e => console.log('[pageerror]', e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.log('[error]', m.text().slice(0, 600)); });
 for (const id of ids.split(',')) { const t0 = Date.now(); await p.goto('about:blank'); await p.goto(`${process.env.HOST || 'http://localhost:5199/'}?q=low&hold=1#${id}`); await p.waitForFunction(`window.ready && window.__app && !document.getElementById('sign')`, null, { timeout: 240000 });
   const r = await p.evaluate(async ([step]) => {

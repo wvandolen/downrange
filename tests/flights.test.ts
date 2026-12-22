@@ -16,6 +16,11 @@ for (const m of MISSIONS) test(`${m.name} keeps to its timetable`, () => {
   for (const e of f.events) { if (e.actual == null) continue; const back = f.bodies.some(b => !b.main && b.id === e.body) || (m.back && e.t > m.back.deorbit), lim = loose[e.id] ?? (back ? 45 : 3.2); assert.ok(Math.abs(e.t - e.actual) <= lim, `${e.name}: ${e.t.toFixed(1)} s here, ${e.actual} s for real`); }
   for (const b of f.bodies) for (const t of [b.t0, (b.t0 + b.t1) / 2, b.t1]) { const s = stateAt(b, t); assert.ok([...s.p, ...s.v, ...s.ax, s.m, s.speed].every(Number.isFinite), `${b.name} at ${t}`); assert.ok(s.alt > -50, `${b.name} is underground at ${t}`); }
 });
+test('spacecraft let go of their last stage', () => {
+  let n = 0; for (const m of MISSIONS) { const f = prepare(m), e = f.events.find(x => x.id === 'rel'); if (!e) continue; n++; const ship = f.bodies.filter(b => b.main && b.t0 <= e.t + 0.1).at(-1)!, left = f.bodies.find(b => !b.main && Math.abs(b.t0 - e.t) < 0.1); assert.deepEqual(ship.parts, ['payload'], m.name); assert.ok(left, `${m.name}: nothing was left behind`); assert.ok(e.t > f.mainEnd, `${m.name}: let go before the engine stopped`);
+    const gap = (t: number) => { const a = stateAt(ship, t).p, b = stateAt(left!, t).p; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }; assert.ok(gap(e.t + 20) > gap(e.t + 1) + 2, `${m.name}: they do not part`); assert.ok(gap(e.t + 20) < 400, `${m.name}: they fly apart`); }
+  assert.ok(n > 12, `only ${n} missions let something go`);
+});
 test('the schedule can be flown', () => { for (const u of UPCOMING) assert.ok(prepare(missionOfUp(u)).ok, u.name); });
 test('a slice of the archive can be flown', async () => {
   const log = await loadLog('public/data/launches.json'), seen = new Map<string, any>(); assert.ok(log.rows.length > 7000); for (const r of log.rows) { const k = modelFor(r.rocket, r.family, r.name)[0] + r.site.id; if (!seen.has(k)) seen.set(k, r); }

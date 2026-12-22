@@ -87,7 +87,7 @@ vec3 surface(vec3 d,float t,vec3 n,float cs){
     wat=body*(sunE*sh*max(0.,cs)+sky)/PI+Fv*rfl+min(gl,60.)*sunE*sh*smoothstep(0.,.06,cs)*.8;
     float foam=smoothstep(-.035,-.004,sd+(a5.r-.5)*.03)*smoothstep(.45,.7,a5.a*.6+a6.r*.4); wat=mix(wat,vec3(.6)*(sunE*sh*max(cs,0.)+sky)/PI,foam*wI*.8);
   }
-  col=mix(wat,lnd,land);
+  col=mix(wat,lnd,land); col=mix(col,dot(col,vec3(.3,.6,.1))*vec3(.74,.93,1.25),.72*smoothstep(.02,-.12,cs)); // by moonlight the eye sees hardly any colour
   // lights at night
   float nt=smoothstep(.06,-.09,cs); if(nt>0.){ float L=textureLod(uNight,uv,lodG).r; float gn=.35+1.3*smoothstep(.35,.9,a3.b*.5+a4.b*.5); float far=smoothstep(.4,3.,fp); L=(pow(L,1.8)*1.5+L*.12)*mix(gn,1.,far); col+=land*nt*L*mix(vec3(1.,.6,.28),vec3(1.,.84,.6),sat(L*1.6))*.3*uGlow*smoothstep(.5,2.6,fp);
     float nr=1.-smoothstep(.6,2.2,fp); if(nr>0.){ float dn=sat(L*1.5)*smoothstep(.38,.62,a3.r*.5+a2.r*.5+L*.35); vec2 q=mat2(.92,.39,-.39,.92)*loc; col+=land*nt*nr*(lamps(q,.075,fp,dn*.55)*vec3(1.,.62,.3)*.55+lamps(q+3.3,.31,fp,dn*.5)*vec3(1.,.88,.7)*1.5+lamps(q*1.07+7.7,1.15,fp,dn*dn*.8)*vec3(1.,.72,.42)*2.6)*1.5*uGlow; } col+=urb*wI*land*nt*vec3(1.,.72,.42)*.012*smoothstep(.55,.9,a5.b+a6.b*.3); }

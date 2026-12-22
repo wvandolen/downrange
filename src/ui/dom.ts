@@ -26,5 +26,9 @@ export const dateUTC = (u: number, year = true) => { const d = new Date(u * 1000
 export const timeUTC = (u: number) => { const d = new Date(u * 1000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 export const dateHere = (u: number, year = false) => { const d = new Date(u * 1000); return `${d.getDate()} ${MON[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`; };
 export const timeHere = (u: number) => { const d = new Date(u * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** True when the device asks for less motion. */
+export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+/** Starts a CSS animation over again. */
+export const again = (e: HTMLElement, c: string) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 /** Same test as the stacked layout in style.css. */
 export const PHONE = '(max-width:980px) and (min-height:561px),(max-aspect-ratio:1/1)';

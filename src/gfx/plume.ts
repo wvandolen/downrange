@@ -1,6 +1,6 @@
 // Exhaust. Every nozzle gets a jet with its own shock diamonds; every cluster gets one volume that starts as a flame and swells into a vacuum plume as the air thins.
 import * as THREE from 'three';
-import { HEAD } from './chunks';
+import { GROUND, HEAD } from './chunks';
 import type { Engine } from './engine';
 import type { Body, BodyEngine, Fuel } from '../sim/types';
 import { clamp, smooth } from '../sim/earth';
@@ -15,8 +15,8 @@ export const FUELS: Record<Fuel, FuelLook> = {   // near the nozzle, body of the
 };
 const COMMON = HEAD + /* glsl */`
 uniform sampler2D uDepth; uniform float uFar; uniform vec2 uRes; uniform vec3 uFogT; uniform vec3 uCamF;
-float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-float sceneD(vec3 rdW){ float z=exp2(texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r*log2(uFar+1.))-1.; return z/max(1e-4,dot(rdW,uCamF)); }`;
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}` + GROUND + `
+float sceneD(vec3 rdW){ float z=exp2(texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r*log2(uFar+1.))-1.; return min(z/max(1e-4,dot(rdW,uCamF)),groundD(rdW)); }`;
 const VOLV = `out vec3 vP; out vec3 vW; uniform vec2 uB; uniform float uY0; void main(){ vec3 p=vec3(position.x*uB.x,uY0+position.y*uB.y,position.z*uB.x); vP=p; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const HIT = `bool cyl(vec3 o,vec3 d,float R,float y0,float y1,out float a,out float b){ float A=dot(d.xz,d.xz),B=dot(o.xz,d.xz),C=dot(o.xz,o.xz)-R*R; a=0.;b=1e9; if(A<1e-9){ if(C>0.) return false; } else { float D=B*B-A*C; if(D<0.) return false; D=sqrt(D); a=(-B-D)/A; b=(-B+D)/A; } if(abs(d.y)>1e-6){ float p=(y0-o.y)/d.y,q=(y1-o.y)/d.y; a=max(a,min(p,q)); b=min(b,max(p,q)); } else if(o.y<y0||o.y>y1) return false; a=max(a,0.); return b>a; }`;
 const VOLF = COMMON + /* glsl */`
@@ -51,7 +51,7 @@ void main(){ vec3 oo=(uCamP-vec3(vO.x,0.,vO.y))/uDe, rd=normalize(vP-uCamP); flo
     L+=(c0*gas*.55+cd*(sh*.75+disk)*exp(-cell*.17)*(1.-uVac*.85))*dec*fl*dt; }
   o=vec4(ok(L*uJ*vK*uFogT),0.); }`;
 
-interface Cluster { eng: BodyEngine[]; idx: number[]; n: number; c: [number, number]; y: number; Rc: number; fuel: Fuel; pe: number; de: number; vol: THREE.Mesh; jet: THREE.Mesh; vu: Record<string, THREE.IUniform>; ju: Record<string, THREE.IUniform>; k: THREE.InstancedBufferAttribute; root: THREE.Group; level: number; map: [number, number][]; cant: number; thrust: number; len: number; k0: number }
+interface Cluster { eng: BodyEngine[]; idx: number[]; n: number; c: [number, number]; y: number; Rc: number; fuel: Fuel; pe: number; de: number; vol: THREE.Mesh; jet: THREE.Mesh; vu: Record<string, THREE.IUniform>; ju: Record<string, THREE.IUniform>; k: THREE.InstancedBufferAttribute; root: THREE.Group; level: number; map: [number, number][]; cant: number; thrust: number; len: number; k0: number; green?: boolean }
 const unitCyl = () => { const g = new THREE.CylinderGeometry(1, 1, 1, 24, 1, false); g.translate(0, 0.5, 0); return g; };
 export class PlumeSet {
   clusters: Cluster[] = []; root = new THREE.Group(); private inv = new THREE.Matrix4(); private v = new THREE.Vector3();
@@ -59,7 +59,7 @@ export class PlumeSet {
     const by = new Map<string, number[]>(); body.engines.forEach((x, i) => { const k = x.part + x.eng.fuel + (x.y > body.engines[0].y + 9 ? i : ''); if (!by.has(k)) by.set(k, []); by.get(k)!.push(i); });
     for (const idx of by.values()) { const list = idx.map(i => body.engines[i]), map: [number, number][] = [], at: [number, number][] = []; idx.forEach(i => body.engines[i].eng.at.forEach((p, j) => { map.push([i, j]); at.push([p[0] + body.engines[i].off[0], p[1] + body.engines[i].off[1]]); }));
       const cx = at.reduce((a, p) => a + p[0], 0) / at.length, cz = at.reduce((a, p) => a + p[1], 0) / at.length, de = Math.max(...list.map(x => x.eng.d)), Rc = Math.max(...at.map(p => Math.hypot(p[0] - cx, p[1] - cz))) + de / 2, F = /RS-68/.test(list[0].eng.name) ? { ...FUELS.hydrolox, c1: [2.3, 1.1, 0.42], c2: [1.6, 0.52, 0.14], k: 1.5, len: 24, soot: 0.3 } : FUELS[list[0].eng.fuel];
-      const V3 = (a: number[]) => ({ value: new THREE.Vector3(...a) }), S = e.u, sh = { uDepth: S.uDepth, uFar: S.uFar, uRes: S.uRes, uFogT: { value: new THREE.Vector3(1, 1, 1) }, uCamF: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uT: { value: 0 }, uVac: { value: 0 } };
+      const V3 = (a: number[]) => ({ value: new THREE.Vector3(...a) }), S = e.u, sh = { uDepth: S.uDepth, uGnd: S.uGnd, uFar: S.uFar, uRes: S.uRes, uFogT: { value: new THREE.Vector3(1, 1, 1) }, uCamF: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uT: { value: 0 }, uVac: { value: 0 } };
       const vu: Record<string, THREE.IUniform> = { ...sh, uN3: S.uN3, uB: { value: new THREE.Vector2(1, 1) }, uY0: { value: -0.02 }, uRc: { value: Rc }, uA: { value: 0 }, uBb: { value: 1 }, uSp: { value: 0.05 }, uLf: { value: 10 }, uK: { value: 0 }, uSoot: { value: F.soot }, uSeed: { value: (idx[0] * 0.37) % 1 }, uI: { value: F.k }, uDi: { value: F.di }, uDe: { value: de }, uSunL: { value: new THREE.Vector3() }, c0: V3(F.c0), c1: V3(F.c1), c2: V3(F.c2) };
       const base = { glslVersion: THREE.GLSL3, side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true, toneMapped: false } as const;
       const vm = new THREE.ShaderMaterial({ ...base, vertexShader: VOLV, fragmentShader: VOLF, uniforms: vu, defines: { STEPS: e.q.plume }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation });
@@ -78,7 +78,7 @@ export class PlumeSet {
       const F = FUELS[c.fuel]; let sum = 0; for (let i = 0; i < c.n; i++) { const k = level(c.map[i][0], c.map[i][1]); c.k.array[i] = k; sum += k; } c.level = sum / c.n; c.k.needsUpdate = true; c.root.visible = sum > 0.002; if (!c.root.visible) continue;
       const pr = c.pe * 1000 / Math.max(0.02, pa), lg = Math.log10(Math.max(1e-3, pr)), vac = smooth(0.25, 2.7, lg), act = Math.sqrt(c.level), Rc = c.Rc * (0.35 + 0.65 * act); const A = pr > 1 ? Math.min(34, 0.75 * (Math.sqrt(pr) - 1)) : 0, tan = 0.05 + 2.1 * smooth(0.2, 3.6, lg);
       const mach = this.body.kind === 'fairing' ? 0 : trail; const Lf = c.Rc * c.len * (0.55 + 0.45 * act) * (1 + 0.5 * smooth(0, 1.2, lg)) * (1 - 0.3 * mach), L = Lf * 1.55 * (1 - vac) + Math.max(c.Rc * 26, c.Rc * A * 3.1) * vac, Rend = Rc * (1 + A * (1 - Math.exp(-L / Rc / Math.max(1, A / tan)))) + L * 0.05 * (1 - vac);
-      const V = c.vu; V.uRc.value = Rc; V.uA.value = A; V.uBb.value = Math.max(1, A / tan); V.uSp.value = 0.055 * (1 - vac); V.uVac.value = vac; V.uLf.value = Lf; V.uB.value.set(Math.max(Rc * 1.7, Rend * 1.35), L); V.uK.value = clamp(c.level * 1.6) * (c.n > 8 ? 1 : 1); V.uT.value = T % 1000; V.uI.value = c.k0 * (1 + 0.6 * vac) * (c.n > 6 ? 1.15 : 1);
+      const V = c.vu; V.uRc.value = Rc; V.uA.value = A; V.uBb.value = Math.max(1, A / tan); V.uSp.value = 0.055 * (1 - vac); V.uVac.value = vac; V.uLf.value = Lf; V.uB.value.set(Math.max(Rc * 1.7, Rend * 1.35), L); V.uK.value = clamp(c.level * 1.6) * (c.n > 8 ? 1 : 1); V.uT.value = T % 1000; V.uI.value = c.k0 * (1 + 0.6 * vac) * (c.n > 6 ? 1.15 : 1); if (/Merlin/.test(c.eng[0].eng.name)) { let g = 0; for (const f of this.body.fires) if (c.idx.includes(f.eng) && T >= f.t0 && T < f.t0 + 0.7) g = Math.max(g, 1 - (T - f.t0) / 0.7); if (g > 0 || c.green) { c.green = g > 0; const mixT = (u: THREE.IUniform, a: number[]) => u.value.set(a[0] * (1 - g) + 0.5 * g, a[1] * (1 - g) + 3.1 * g, a[2] * (1 - g) + 0.9 * g); mixT(V.c0, F.c0); mixT(V.c1, F.c1); mixT(c.ju.c0, F.c0); mixT(c.ju.cd, F.dia); } } // the igniter fluid burns green for a moment
       const J = c.ju, flare = pr > 1 ? Math.min(2.6, 0.5 * (Math.sqrt(pr) - 1)) : -0.1 * (1 - pr); J.uFlare.value = flare; J.uRb.value = 0.62 + 0.62 * Math.max(0, flare); J.uLs.value = clamp(1.15 + 0.62 * Math.sqrt(pr), 1.2, 9); J.uLj.value = F.jet * (1 + 0.35 * smooth(0, 1, lg)) * (1 - 0.55 * vac); J.uJ.value = F.k * (c.fuel === 'hydrolox' ? 3.4 : c.n > 12 ? 0.75 : 1.2) * (1 - 0.35 * vac);
       this.inv.copy(c.root.matrixWorld).invert(); this.v.set(0, 0, 0).applyMatrix4(this.inv); V.uCamP.value.copy(this.v); V.uCamF.value.copy(camF); V.uFogT.value.set(fogT[0], fogT[1], fogT[2]); V.uSunL.value.set(sun[0], sun[1], sun[2]);
       const Lq = c.thrust * c.level * F.lk; light += Lq; thr += c.thrust * c.level; for (let i = 0; i < 3; i++) lc[i] += F.light[i] * Lq; this.v.set(0, c.Rc * 3.5, 0).applyMatrix4(c.root.matrixWorld); lp.addScaledVector(this.v, Lq);

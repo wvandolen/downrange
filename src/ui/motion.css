@@ -1,0 +1,33 @@
+/* Everything in the interface that moves. All of it sits inside this query, so people who ask their device for less motion get none of it. */
+@media(prefers-reduced-motion:no-preference){
+  /* train doors: the sign is painted across both leaves and splits when they open */
+  .leaf{transition:transform .8s cubic-bezier(.72,0,.16,1)}
+  #sign.in .leaf{animation:shut .4s cubic-bezier(.35,0,.2,1)}
+  @keyframes shut{from{transform:translateX(var(--away))}}
+
+  /* departures: the lines of the board flip over one after the other */
+  .flap>*{animation:flap .38s cubic-bezier(.3,.1,.3,1) calc(var(--i)*27ms) both;transform-origin:50% 0}
+  @keyframes flap{0%{transform:perspective(700px) rotateX(-92deg)}68%{transform:perspective(700px) rotateX(11deg)}100%{transform:none}}
+
+  /* the ticket comes out of the machine, its line is drawn, the rocket is stacked from the ground up */
+  .ticket{animation:print .46s cubic-bezier(.2,.8,.25,1)}
+  .ticket .rail{animation:rail .5s .2s cubic-bezier(.6,0,.2,1) both}
+  .ticket .pic img{animation:build .7s .16s cubic-bezier(.3,.7,.2,1) both}
+  .card{animation:print .4s cubic-bezier(.2,.8,.25,1)}
+  .strip.fresh .rk img{animation:build .6s cubic-bezier(.3,.7,.2,1) calc(var(--i)*30ms) both}
+  .years i{animation:build .55s cubic-bezier(.3,.7,.2,1) calc(var(--i)*7ms) both}
+  @keyframes print{from{transform:translateY(calc(100% + 40px))}}
+  @keyframes rail{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  @keyframes build{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+
+  /* the next stop rolls in from below, like the blind on the front of a train */
+  .roll{clip-path:inset(-4px 0)}.roll>*{animation:roll .44s cubic-bezier(.25,.85,.3,1)}
+  @keyframes roll{from{transform:translateY(135%)}}
+
+  /* the console wakes up panel by panel, with every lamp lit for a moment */
+  .boot .opane>h2,.boot .val,.boot dl>div,.boot .hud,.boot .otools,.boot .opills,.boot .ohead{animation:power .62s steps(1) calc(var(--i,0)*70ms) both}
+  @keyframes power{0%{opacity:0}34%{opacity:1}46%{opacity:.15}60%{opacity:1}}
+  .boot .lamp{animation:lampt 1.2s steps(1)}.boot .lamp i{animation:lampi 1.2s steps(1)}
+  @keyframes lampt{0%{color:var(--ink)}}
+  @keyframes lampi{0%{background:var(--c);border-color:var(--c)}}
+}

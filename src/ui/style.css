@@ -7,7 +7,7 @@
 @font-face{font-family:"Downrange Figures";font-weight:700;font-display:swap;src:url(/fonts/figures-700.woff2) format("woff2")}
 /* Enamel signs: white by day. A launch after sunset switches the same signs to their night faces. */
 :root{color-scheme:light;--face:#fff;--ink:#000;--band:#000;--onband:#fff;--dim:#58656a;--rule:#cdd5d7;--wash:#e9eef0;--c:#f3691b;--onc:#000;--sans:"Downrange Sans","DIN Alternate","Bahnschrift","Hiragino Sans","Noto Sans",system-ui,sans-serif;--num:"Downrange Figures","DIN Alternate","Bahnschrift",system-ui,sans-serif;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
-.night{color-scheme:dark;--face:#000;--ink:#fff;--band:#fff;--onband:#000;--dim:#a3b0b4;--rule:#2c3538;--wash:#192023}
+.night{color-scheme:dark;--face:#000;--ink:#fff;--band:#1a1e20;--onband:#fff;--dim:#a3b0b4;--rule:#2c3538;--wash:#192023}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
 body{font:400 16px/1.35 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -114,7 +114,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;m
 .skip{position:absolute;right:calc(290px + var(--sar));bottom:18px}
 
 /* platform sign while a flight is being worked out */
-#sign{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:var(--c);transition:opacity .45s}#sign.go{opacity:0;pointer-events:none}
+#sign{position:absolute;inset:0;z-index:9;overflow:hidden}.leaf{--away:-101%;position:absolute;left:0;top:0;bottom:0;width:50%;overflow:hidden;background:var(--c)}.leaf>div{position:absolute;left:0;top:0;bottom:0;width:200%;display:grid;place-items:center}.leaf.r{--away:101%;left:50%}.leaf.r>div{left:-100%}#sign.go{pointer-events:none}#sign.go .leaf{transform:translateX(var(--away))}
 .pf{width:min(760px,calc(100% - 32px));background:#fff;color:#000;border-radius:6px;overflow:hidden;display:grid}
 .pf .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;padding:30px 34px 24px}.pf h2{font-size:clamp(30px,6.2vw,54px);line-height:1;font-weight:700}.pf .nat{font-size:clamp(17px,2.6vw,24px);line-height:1.25;margin-top:6px}.pf .via{height:40px;background:var(--ink);position:relative;color:var(--face)}
 .pf .via{background:#000}.pf .via i{position:absolute;left:0;top:0;bottom:0;background:var(--c);width:0;transition:width .25s}.pf .ends{display:flex;justify-content:space-between;gap:20px;padding:14px 34px 20px;font-size:clamp(15px,2.2vw,19px);font-weight:600}.pf .ends span:last-child{text-align:right}

@@ -18,7 +18,7 @@ export interface Mission {
   id: string; name: string; vehicle: string; site: string; pad: string; t0: number; exact?: boolean; payload?: number; payloadName?: string; orbit: Orbit; az?: number; desc?: boolean;
   times?: Partial<Record<'maxq' | 'meco' | 'sep' | 'ses' | 'fairing' | 'les' | 'seco' | 'strapsep' | 'bbOn' | 'bbOff' | 'entryOn' | 'entryOff' | 'landOn' | 'land' | 'ceco' | 'meco2' | 'sep2' | 'ses2' | 'ceco2', number>>;
   recover?: 'catch' | 'rtls' | 'asds' | 'none'; burns?: Burn2[]; back?: { deorbit: number; dur: number; dv?: number; entry: number; flip: number; land: number }; extra?: { name: string; t: number; note?: string }[];
-  note?: string; outcome?: string; cov?: number; cirrus?: number; fpa?: number; era?: string; standIn?: string; failAt?: number; tag?: string; payTxt?: string; end?: number;
+  note?: string; outcome?: string; cov?: number; cirrus?: number; fpa?: number; era?: string; standIn?: string; failAt?: number; tag?: string; payTxt?: string; end?: number; /** The payload never leaves the last stage. */ keeps?: boolean;
 }
 /** Samples of a flying body. Earth-fixed metres; `ax` is the nose direction, `sd` a side vector that fixes roll. */
 export interface Track { n: number; t: Float64Array; p: Float64Array; v: Float64Array; ax: Float32Array; sd: Float32Array; m: Float32Array; prop: Float32Array; heat?: Float32Array }
