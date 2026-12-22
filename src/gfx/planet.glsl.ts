@@ -11,7 +11,7 @@ uniform sampler2D uDay,uNight,uCoast,uHeight,uMoon,uPatchI,uPatchO;
 uniform vec3 uSE,uSN,uCamL; uniform vec2 uHalf,uRange; uniform float uHasPatch;
 uniform vec3 uPal[4]; uniform vec4 uPalP; uniform vec3 uWater;
 uniform vec3 uMoonDir; uniform float uTime,uVolMax,uGlow; uniform int uSteps; uniform float uN2s;
-uniform vec4 uFire; uniform vec3 uFireC; uniform float uTexK;
+uniform vec4 uFire,uFlood; uniform vec3 uFireC; uniform float uTexK;
 #ifdef COMPOSITE
 uniform sampler2D uScene,uCloud; uniform vec2 uCRes;
 #endif
@@ -25,7 +25,7 @@ vec3 flatCloud(vec3 p,vec3 n,float fp,out float a){
   float g1=textureLod(uCloudMap,llUV(normalize(n+e*s)),lod).r-textureLod(uCloudMap,llUV(normalize(n-e*s)),lod).r;
   float g2=textureLod(uCloudMap,llUV(normalize(n+t*s)),lod).r-textureLod(uCloudMap,llUV(normalize(n-t*s)),lod).r;
   vec3 nn=normalize(n-(e*g1+t*g2)*.55); float cs=dot(n,uSun); float l=sat(dot(nn,uSun)*.8+.2*sat(cs*4.));
-  return uE0*sunT(5.,cs)*l*mix(.2,.29,m)+skyIrr(5.,cs)*.24;
+  return uE0*sunT(5.,cs)*l*mix(.2,.29,m)+skyIrr(5.,cs)*.24+uE0*vec3(.0001,.00013,.0002)*(.3+max(0.,dot(n,uMoonDir)));
 }
 vec3 surface(vec3 d,float t,vec3 n,float cs){
   vec3 p=d*t; float cv=max(.02,-dot(d,n)); float fpx=t*uPix; float fp=fpx/sqrt(max(cv,.06));
@@ -42,10 +42,10 @@ vec3 surface(vec3 d,float t,vec3 n,float cs){
     if(wI>0.){vec4 a=textureLod(uPatchI,q/uHalf.x*.5+.5,max(0.,log2(fp*2048./(2.*uHalf.x)))); float s=(a.r-.5)*2.*uRange.x; float far=step(uRange.x*.96,abs(s)); sd=mix(sd,mix(s,sd,far*step(0.,s*sd)),wI); urb=mix(urb,a.g,wI); riv=mix(riv,a.b,wI);}
   }
   float near=max(wO,0.);
-  vec4 a1=tn(loc,61.,fp),a2=tn(loc+3.1,13.,fp),a3=tn(loc*1.03+7.7,2.9,fp),a4=tn(loc+1.3,.61,fp),a5=tn(loc*.97,.123,fp),a6=tn(loc,.021,fp);
+  const mat2 r1=mat2(.8,.6,-.6,.8), r2=mat2(.28,.96,-.96,.28); vec4 a1=tn(loc,61.,fp),a2=tn(r1*loc+3.1,13.,fp),a3=tn(r2*loc+7.7,3.7,fp),a4=tn(r1*loc.yx+1.3,.71,fp),a5=tn(r2*loc.yx,.123,fp),a6=tn(loc,.021,fp);
   sd+=(a2.r-.5)*mix(3.,.35,near)*mix(1.,.12,wI)+(a4.r-.5)*.05*(1.-wI);
   float land=smoothstep(-fp*.6-.004,fp*.6+.004,sd);
-  float irr=dot(vec3(.3,.6,.1),skyIrr(0.,cs)); vec3 sunE=uE0*sunT(0.,cs), sky=skyIrr(0.,cs);
+  float irr=dot(vec3(.3,.6,.1),skyIrr(0.,cs)); vec3 sunE=uE0*sunT(0.,cs), sky=skyIrr(0.,cs)+uE0*vec3(.00042,.00055,.0008)*(.25+max(0.,dot(n,uMoonDir)));
   // cloud shadow
   float sh=1.; { float csc=max(cs,.1); vec3 qp=p+uSun*(1.6/csc)+n*.0; vec3 nq=normalize(uUp*(R+uH)+qp); float l=max(1.,log2(max(fp,.12)/.133)); float c=coverage(qp,nq,max(0.,log2(fp/9.8))); float hh=mix(1.35,1.7,c);
     float dn=cloudD(qp,hh,c,l,false)+cloudD(qp+uSun*.5/csc,hh+.5,c,l,false)*.7; float fl=smoothstep(.2,.9,c)*.75; float w=smoothstep(uVolMax*.6,uVolMax,t); sh=mix(max(.08,exp(-dn*7.)),1.-fl,w); sh=mix(1.,sh,smoothstep(0.,.05,cs)); }
@@ -60,12 +60,12 @@ vec3 surface(vec3 d,float t,vec3 n,float cs){
     float rg=(a2.g-.5)*.12*smoothstep(.02,.1,ht)*near; vec3 nn=normalize(n-e*(hx*hk/lon+rg)-m*(hy*hk+rg*.7));
     float dt=(a1.r-.5)*.5+(a2.r-.5)*.55+(a3.r-.5)*.5+(a4.r-.5)*.4+(a5.a-.5)*.35; b*=clamp(1.+dt*.9,.45,1.7); b=mix(b,b*vec3(1.08,1.02,.86),sat(a2.b*1.2-.5)*.5);
     // the ground around a pad, built from the site palette
-    float v=smoothstep(.36,.64,a2.r*.3+a3.r*.35+a4.r*.35+uPalP.x-.5); vec3 g=mix(uPal[0],uPal[1],v*(.75+.25*a5.r));
-    float bare=smoothstep(.56,.74,a3.g*.55+a4.g*.45)*(1.-uPalP.x*.6); g=mix(g,uPal[2],bare*.75);
-    float wet=smoothstep(uPalP.y,uPalP.y*.15,sd+(a3.r-.5)*uPalP.y*1.2)*step(.001,uPalP.y); g=mix(g,uPal[3],wet*.8);
+    float mid=smoothstep(.05,.5,fp); float v=smoothstep(.3,.72,a2.r*.36+a3.r*.34+a4.r*.3+uPalP.x-.5); v=mix(v,.25+.5*uPalP.x+(a2.r-.5)*.5,mid*.6); vec3 g=mix(uPal[0],uPal[1],v*.85);
+    float bare=smoothstep(.5,.78,a2.r*.4+a3.r*.4+a4.g*.2)*(1.-uPalP.x*.5); g=mix(g,uPal[2],bare*mix(.6,.34,mid));
+    float wet=smoothstep(uPalP.y,uPalP.y*.1,sd+(a3.r-.5)*uPalP.y*1.5)*step(.001,uPalP.y); g=mix(g,uPal[3],wet*(.45+.5*a4.r));
     vec2 cl=floor(loc/.62+a1.rg*2.); float fld=fract(sin(dot(cl,vec2(12.98,78.23)))*43758.5); g=mix(g,g*mix(vec3(.72,.8,.62),vec3(1.25,1.15,.9),fld),uPalP.z);
-    g*=clamp(1.+(a5.r-.5)*.5+(a6.a-.5)*.45+(a4.b-.5)*.25,.5,1.6);
-    float be=smoothstep(uPalP.w,uPalP.w*.35,sd+(a5.r-.5)*.02); g=mix(g,uPal[2]*(1.12+.2*(a6.r-.5)),be*.95);
+    g*=clamp(1.+(a5.r-.5)*.55+(a6.a-.5)*.45+(a4.r-.5)*.4+(a3.r-.5)*.3+(a2.r-.5)*.3,.45,1.65);
+    float bw=uPalP.w*(.35+1.3*a4.r); float be=smoothstep(bw,bw*.2,sd+(a5.r-.5)*.02)*step(.001,uPalP.w)*(1.-.86*mid); g=mix(g,uPal[2]*(1.02+.2*(a6.r-.5)),be*.8);
     b=mix(b,mix(b*.55+g*.45,g,wI),max(wI*.92,near*.35));
     vec3 cc=vec3(.21,.205,.195)*(.82+.36*a5.r); b=mix(b,mix(b*.5+.09,cc,wI),sat(urb*1.25)*mix(.55,1.,wI));
     b=mix(b,uWater*.7+vec3(.006,.012,.018),smoothstep(.35,.75,riv)*.85);
@@ -85,9 +85,10 @@ vec3 surface(vec3 d,float t,vec3 n,float cs){
   }
   col=mix(wat,lnd,land);
   // lights at night
-  float nt=smoothstep(.06,-.09,cs); if(nt>0.){ float L=textureLod(uNight,uv,lodG).r; float gn=.35+1.3*smoothstep(.35,.9,a3.b*.5+a4.b*.5); float far=smoothstep(.4,3.,fp); L=pow(L,1.35)*mix(gn,1.,far); col+=land*nt*L*vec3(1.,.66,.33)*.16*uGlow; col+=urb*wI*land*nt*vec3(1.,.72,.42)*.012*smoothstep(.55,.9,a5.b+a6.b*.3); }
+  float nt=smoothstep(.06,-.09,cs); if(nt>0.){ float L=textureLod(uNight,uv,lodG).r; float gn=.35+1.3*smoothstep(.35,.9,a3.b*.5+a4.b*.5); float far=smoothstep(.4,3.,fp); L=pow(L,1.35)*mix(gn,1.,far); col+=land*nt*L*vec3(1.,.66,.33)*.16*uGlow*mix(.035,1.,smoothstep(.02,.35,fp)); col+=urb*wI*land*nt*vec3(1.,.72,.42)*.012*smoothstep(.55,.9,a5.b+a6.b*.3); }
   // light thrown on the ground by the engines
   if(uFire.w>0.){ vec3 q3=p-uFire.xyz; float r2=dot(q3,q3)+.0004; vec3 al=mix(vec3(.03),mix(uPal[0],vec3(.2),.4),land); col+=al*uFireC*uFire.w*max(.0,dot(normalize(-q3),n)*.9+.1)/r2; }
+  if(uFlood.w>0.){ vec3 q3=p-uFlood.xyz; float r2=dot(q3,q3)+.0009; vec3 al=mix(vec3(.03),mix(uPal[0],vec3(.2),.5)*(.8+.4*a5.r),land); col+=al*vec3(1.,.93,.84)*uFlood.w*max(0.,dot(normalize(-q3),n))/r2; }
   return col;
 }
 vec3 planet(vec3 d,out float tHit){
@@ -105,7 +106,7 @@ vec3 planet(vec3 d,out float tHit){
     float hT=mu<0.?(r0*sqrt(max(0.,1.-mu*mu))-R):1e3; float ng=smoothstep(.05,-.2,dot(uUp,uSun)); if(uH>90.) col+=vec3(.25,.9,.3)*.006*ng*exp(-pow((hT-94.)/5.,2.))*uGlow; else col+=vec3(.35,.7,.4)*.0004*ng*uGlow;
   }
   // high thin cirrus, both from below and above
-  { vec2 s=shell(mu,10.6); float ts=uH<10.6?s.y:s.x; if(ts>0.&&ts<tg&&ts<900.){ vec3 pp=d*ts; vec3 nn=normalize(uUp*r0+pp); vec2 l=uCamL.xy+vec2(dot(pp,uSE),dot(pp,uSN)); float f=ts*uPix; vec4 x1=tn(vec2(l.x*.32+l.y*.1,l.y),46.,f),x2=tn(vec2(l.x*.22+l.y*.12,l.y)+x1.rg*3.,15.,f); float al=smoothstep(.45,.95,x1.r*.62+x2.g*.42+uCirrus-.45)*.42*smoothstep(900.,250.,ts); float cs=dot(nn,uSun); float ph=hg(dot(d,uSun),.55)*2.2+.09; col=mix(col,uE0*sunT(10.6,cs)*ph+skyIrr(10.6,cs)*.25,al*sat(uCirrus*1.5)); } }
+  { vec2 s=shell(mu,10.6); float ts=uH<10.6?s.y:s.x; if(ts>0.&&ts<tg&&ts<900.){ vec3 pp=d*ts; vec3 nn=normalize(uUp*r0+pp); vec2 l=uCamL.xy+vec2(dot(pp,uSE),dot(pp,uSN)); float f=ts*uPix; vec4 x1=tn(vec2(l.x*.32+l.y*.1,l.y),46.,f),x2=tn(vec2(l.x*.22+l.y*.12,l.y)+x1.rg*3.,15.,f); float al=smoothstep(.45,.95,x1.r*.62+x2.g*.42+uCirrus-.45)*(uH<10.6?.42:.2)*smoothstep(900.,250.,ts); float cs=dot(nn,uSun); float ph=hg(dot(d,uSun),.55)*2.2+.09; col=mix(col,uE0*sunT(10.6,cs)*ph+skyIrr(10.6,cs)*.25,al*sat(uCirrus*1.5)); } }
   return L+T*col;
 }
 #ifdef COMPOSITE
@@ -123,7 +124,7 @@ void main(){ float tg; o=vec4(min(max(vec3(0.),planet(rayDir(vUv),tg)),vec3(60.)
 #endif
 `;
 export const CLOUDS = HEAD + ATMO + NOISE + VIEW + /* glsl */`
-out vec4 o; uniform sampler2D uScene,uDepth; uniform float uFar,uVolMax; uniform int uCSteps; uniform vec4 uFire; uniform vec3 uFireC; uniform float uFrame;
+out vec4 o; uniform sampler2D uScene,uDepth; uniform vec3 uMoonDir; uniform float uFar,uVolMax; uniform int uCSteps; uniform vec4 uFire; uniform vec3 uFireC; uniform float uFrame;
 const float SIG=22.;
 void main(){
   vec3 d=rayDir(vUv); float mu=dot(d,uUp); o=vec4(0.,0.,0.,1.);
@@ -141,7 +142,7 @@ void main(){
     float te=seg*pow((float(i)+1.)/float(N),pw), dt=te-pt, ta=t0+pt; pt=te;
     float t=ta+dt*j; vec3 p=d*t; float h=hAt(t,mu); vec3 n=normalize(uUp*r0+p); float fpx=t*uPix; float cv=coverage(p,n,max(0.,log2(fpx/9.8))); float l0=log2(max(fpx,dt*.05)/.133);
     if(cv<.04) continue; float q0=cloudD(p,h,cv,l0,false); float h2=hAt(ta+dt*fract(j+.5),mu); if(q0<=0.&&cloudD(d*(ta+dt*fract(j+.5)),h2,cv,l0,false)<=0.) continue;
-    int M=dt<.12?1:FINE; float ds=dt/float(M); float cs=dot(n,uSun); vec3 E=uE0*sunT(h,cs), A0=skyIrr(h,cs);
+    int M=dt<.12?1:FINE; float ds=dt/float(M); float cs=dot(n,uSun); vec3 E=uE0*sunT(h,cs), A0=skyIrr(h,cs)+uE0*vec3(.0009,.0012,.0018)*(.25+max(0.,dot(n,uMoonDir)));
     for(int m=0;m<M;m++){
       t=ta+ds*(float(m)+j); p=d*t; h=hAt(t,mu); float lod=log2(max(fpx,ds*.08)/.133); float den=cloudD(p,h,cv,lod,true); if(den<=.002) continue;
       float tau=0.,ls=.07,lh=h; vec3 lp=p; for(int k=0;k<LSTEPS;k++){ lp+=uSun*ls; lh+=cs*ls; tau+=cloudD(lp,lh,cv,lod+.5,false)*ls*1.5; ls*=2.; }

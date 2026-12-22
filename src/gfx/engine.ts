@@ -4,7 +4,7 @@ import { buildNoise } from './noise';
 import { CLOUDS, FSVS, PLANET } from './planet.glsl';
 import { DOWN, FINAL, UP } from './post';
 import { CoastFile, Extra, RANGE_I, RANGE_O, rasterize } from './patch';
-import { enu, len, moonPos, mul, norm, R, sub, sunDir, upAt, V3, dot, clamp, smooth } from '../sim/earth';
+import { enu, gmst, len, mix, moonPos, mul, norm, R, sub, sunDir, upAt, V3, dot, clamp, smooth } from '../sim/earth';
 
 export interface Quality { name: string; scale: number; maxDpr: number; msaa: number; steps: number; cSteps: number; lSteps: number; cloudRes: number; noise: number; tex: '4k' | '8k'; patch: number; shadow: number; plume: number; env: number; puffs: number }
 export const QUALITY: Record<string, Quality> = {
@@ -37,13 +37,13 @@ const FAR = 6e7;
 
 export class Engine {
   renderer: THREE.WebGLRenderer; q: Quality; scene = new THREE.Scene(); fx = new THREE.Scene(); overlay = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, 0.2, FAR);
-  sun = new THREE.DirectionalLight(0xffffff, 1); fire = new THREE.PointLight(0xffc890, 0, 0, 2);
+  sun = new THREE.DirectionalLight(0xffffff, 1); fire = new THREE.PointLight(0xffc890, 0, 0, 2); flood = new THREE.PointLight(0xfff1dc, 0, 0, 2); flood2 = new THREE.PointLight(0xe6efff, 0, 0, 2); stars?: THREE.Points;
   u: U; private quad: THREE.Mesh; private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   rtScene!: THREE.WebGLRenderTarget; private rtCloud!: THREE.WebGLRenderTarget; rtHdr!: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = [];
   private mPlanet: THREE.ShaderMaterial; private mCloud: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mFinal: THREE.ShaderMaterial; private mEnv: THREE.ShaderMaterial;
   private cubeRT: THREE.WebGLCubeRenderTarget; private cubeCam: THREE.CubeCamera; private envScene = new THREE.Scene(); private pmrem: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envKey = ''; private envAt = -1e9;
   w = 1; h = 1; dyn = 1; exposure = 1; ev = 0; auto = 1; cloudsOn = true; site: { lat: number; lon: number; up: V3; e: V3; n: V3 } = { lat: 0, lon: 0, up: [1, 0, 0], e: [0, 1, 0], n: [0, 0, 1] };
-  view: View = { pos: [R + 1e7, 0, 0], fwd: [-1, 0, 0], up: [0, 0, 1], fov: 40, unix: 0 }; alt = 1; sunLight = [1, 1, 1]; skyLight = [1, 1, 1]; sunUp = 1; frame = 0; fade = 1;
+  view: View = { pos: [R + 1e7, 0, 0], fwd: [-1, 0, 0], up: [0, 0, 1], fov: 40, unix: 0 }; alt = 1; sunLight = [1, 1, 1]; skyLight = [1, 1, 1]; sunUp = 1; frame = 0; fade = 1; /** 0..1, how much of the view is flame */ flare = 0; amb = new THREE.AmbientLight(0xffffff, 0);
   onFx: ((e: Engine) => void)[] = [];
 
   constructor(canvas: HTMLCanvasElement, q: Quality) {
@@ -54,7 +54,7 @@ export class Engine {
     this.u = { uTrans: { value: lut.trans }, uMS: { value: lut.ms }, uIrr: { value: lut.irr }, uH: { value: 1 }, uUp: v3(), uSun: v3(), uE0: { value: E0 }, uN3: { value: noise.n3 }, uN2: { value: noise.n2 }, uN2s: { value: Math.max(512, q.noise * 4) }, uCloudMap: { value: null },
       uO1: v3(), uO2: v3(), uO3: v3(), uO4: v3(), uO5: v3(), uCov: { value: 0.3 }, uCovR: { value: 1400 }, uSiteN: { value: new THREE.Vector3(1, 0, 0) }, uCirrus: { value: 0.35 }, uCam: { value: new THREE.Matrix3() }, uTan: { value: new THREE.Vector2() }, uPix: { value: 0.001 }, uRes: { value: new THREE.Vector2() },
       uDay: { value: null }, uNight: { value: null }, uCoast: { value: null }, uHeight: { value: null }, uMoon: { value: null }, uPatchI: { value: null }, uPatchO: { value: null }, uSE: v3(), uSN: v3(), uCamL: v3(), uHalf: { value: new THREE.Vector2(42, 520) }, uRange: { value: new THREE.Vector2(RANGE_I, RANGE_O) }, uHasPatch: { value: 0 },
-      uPal: { value: [v3().value, v3().value, v3().value, v3().value] }, uPalP: { value: new THREE.Vector4(0.5, 0.2, 0, 0.05) }, uWater: v3(), uMoonDir: v3(), uTime: { value: 0 }, uVolMax: { value: 420 }, uGlow: { value: 1 }, uSteps: { value: q.steps }, uFire: { value: new THREE.Vector4(0, 0, 0, 0) }, uFireC: { value: new THREE.Vector3(1, 0.7, 0.4) }, uTexK: { value: 4.9 },
+      uPal: { value: [v3().value, v3().value, v3().value, v3().value] }, uPalP: { value: new THREE.Vector4(0.5, 0.2, 0, 0.05) }, uWater: v3(), uMoonDir: v3(), uTime: { value: 0 }, uVolMax: { value: 420 }, uGlow: { value: 1 }, uSteps: { value: q.steps }, uFire: { value: new THREE.Vector4(0, 0, 0, 0) }, uFireC: { value: new THREE.Vector3(1, 0.7, 0.4) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uTexK: { value: 4.9 },
       uScene: { value: null }, uCloud: { value: null }, uCRes: { value: new THREE.Vector2() }, uDepth: { value: null }, uFar: { value: FAR }, uCSteps: { value: q.cSteps }, uFrame: { value: 0 } };
     const mk = (fs: string, defines: Record<string, any> = {}, u: U = this.u) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FSVS, fragmentShader: fs, uniforms: u, defines, depthTest: false, depthWrite: false, toneMapped: false });
     this.mPlanet = mk(PLANET, { COMPOSITE: 1 }); this.mCloud = mk(CLOUDS, { LSTEPS: q.lSteps, FINE: q.name === 'Low' ? 3 : q.name === 'Ultra' ? 7 : 5 });
@@ -63,13 +63,21 @@ export class Engine {
     this.mEnv = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { ...this.u, uPix: { value: 1.57 / q.env }, uSteps: { value: 8 } }, vertexShader: `out vec3 vDir; void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: PLANET.replace('in vec2 vUv;', 'in vec3 vDir; const vec2 vUv=vec2(0.);').replace('planet(rayDir(vUv),tg)', 'planet(normalize(vDir),tg)') });
     this.cubeRT = new THREE.WebGLCubeRenderTarget(q.env, { type: THREE.HalfFloatType, generateMipmaps: false }); this.cubeCam = new THREE.CubeCamera(0.1, 10, this.cubeRT); this.envScene.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), this.mEnv)); this.pmrem = new THREE.PMREMGenerator(r);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs.add(this.quad);
-    this.scene.matrixWorldAutoUpdate = true; this.scene.add(this.sun, this.sun.target, this.fire);
+    this.scene.matrixWorldAutoUpdate = true; this.scene.add(this.sun, this.sun.target, this.fire, this.flood, this.flood2, this.amb);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 2400;
   }
   async loadTextures(base: string, progress?: (k: number) => void) {
     const L = new THREE.TextureLoader(), t = this.q.tex; let n = 0; const names: [string, string, boolean][] = [['uDay', `day_${t}`, true], ['uNight', `night_${t}`, false], ['uCoast', `coast_${t}`, false], ['uHeight', `height_${t}`, false], ['uCloudMap', 'clouds_4k', false], ['uMoon', 'moon', false]];
     this.u.uTexK.value = t === '8k' ? 4.9 : 9.8;
     await Promise.all(names.map(async ([k, f, srgb]) => { const x = await L.loadAsync(`${base}tex/${f}.webp`); x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.wrapS = THREE.RepeatWrapping; x.wrapT = THREE.ClampToEdgeWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; if (!srgb) { x.format = THREE.RedFormat; (x as any).internalFormat = 'R8'; } this.u[k].value = x; this.renderer.initTexture(x); progress?.(++n / names.length); }));
+  }
+  /** Real stars down to magnitude 6, placed for the moment of the flight. */
+  async loadStars(url: string) {
+    const b = new Uint16Array(await (await fetch(url)).arrayBuffer()), n = b.length / 4, p = new Float32Array(n * 3), c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const ra = b[i * 4] / 65535 * 2 * Math.PI, de = (b[i * 4 + 1] / 65535 * 180 - 90) * Math.PI / 180, m = b[i * 4 + 2] / 4000 - 2, bv = b[i * 4 + 3] / 20000 - 0.4; p.set([Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)], i * 3); const t = clamp((bv + 0.3) / 2), hot = [0.72, 0.84, 1.25], mid = [1, 0.97, 0.92], cool = [1.25, 0.82, 0.5], q = t < 0.4 ? hot.map((x, k) => x + (mid[k] - x) * t / 0.4) : mid.map((x, k) => x + (cool[k] - x) * (t - 0.4) / 0.6); c.set([q[0], q[1], q[2], Math.pow(10, -0.4 * m)], i * 4); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('col', new THREE.BufferAttribute(c, 4));
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { ...this.u, uRot: { value: new THREE.Matrix3() }, uStar: { value: 1 }, uPx: { value: 1 } }, vertexShader: `precision highp sampler3D;
+      in vec4 col; out vec3 vC; uniform mat3 uRot; uniform float uStar,uPx; uniform vec3 uUp; uniform float uH; uniform sampler2D uTrans; void main(){ vec3 d=uRot*position; float R=6371.,mu=dot(d,uUp), mh=-sqrt(max(0.,1.-pow(R/(R+uH),2.))); float air=exp(-min(6.,.13/max(.02,mu+.06))*exp(-uH/8.)); float s=uStar*pow(col.a,.55)*air*smoothstep(mh-.001,mh+.012,mu); vC=col.rgb*s; vec4 e=projectionMatrix*viewMatrix*vec4(d*1e6,1.); gl_Position=e; gl_PointSize=uPx*(1.4+1.5*clamp(col.a*1.6,0.,2.4)); if(s<.0008) gl_Position=vec4(2.,2.,2.,1.); }`,
+      fragmentShader: `in vec3 vC; out vec4 o; uniform sampler2D uScene,uCloud; uniform vec2 uRes; void main(){ vec2 q=gl_PointCoord*2.-1.; float k=exp(-dot(q,q)*3.2); vec2 u=gl_FragCoord.xy/uRes; k*=(1.-textureLod(uScene,u,0.).a)*textureLod(uCloud,u,0.).a; o=vec4(vC*k,1.); }` }); this.stars = new THREE.Points(g, m); this.stars.frustumCulled = false; this.stars.renderOrder = -5; this.fx.add(this.stars);
   }
   setSite(lat: number, lon: number, look: string, coast?: CoastFile | null, extra?: Extra) {
     const up = upAt(lat, lon), f = enu(up); this.site = { lat, lon, up, e: f.e, n: f.n };
@@ -103,7 +111,8 @@ export class Engine {
     u.uCovR.value = 1400 * smooth(5000, 1200, h) + 1; const S = Math.max(...this.sunLight), col = this.sunLight.map(x => x / (S || 1)); this.sun.color.setRGB(col[0], col[1], col[2]); this.sun.intensity = S;
     u.uVolMax.value = this.cloudsOn ? clamp(260 + h * 3.2, 260, 1100) * smooth(1100, 700, h) + 0.001 : 0.001;
     // eye adaptation, worked out from the light in the scene instead of read back from the GPU
-    const lit = (Math.max(0, cs) * S * 0.5 + this.skyLight[1] * 1.2) / Math.PI, hi = smooth(20, 90, h), day = Math.max(lit, hi * smooth(-0.35, 0.05, cs) * 0.75, 0.016); this.auto = 0.62 / Math.pow(day, 0.72); this.exposure = clamp(this.auto, 0.42, 5.5) * Math.pow(2, this.ev);
+    const lit = Math.max((Math.max(0, cs) * S * 0.5 + this.skyLight[1] * 1.2) / Math.PI, S * 0.27 / Math.PI), hi = smooth(20, 90, h), day = Math.max(lit, hi * smooth(-0.35, 0.05, cs) * 0.75, 0.016); this.auto = 0.62 / Math.pow(day, 0.72); this.exposure = clamp(this.auto, 0.42, 5.5) * Math.pow(2, this.ev) / (1 + 2.4 * this.flare * smooth(0.9, 3.6, this.auto));
+    if (this.stars) { const q = (this.stars.material as THREE.ShaderMaterial).uniforms, a = -gmst(v.unix), c2 = Math.cos(a), s2 = Math.sin(a); q.uRot.value.set(c2, -s2, 0, s2, c2, 0, 0, 0, 1); const skyB = this.skyLight[1] / 3.14 * Math.exp(-h / 14); q.uStar.value = 3.4 / this.exposure * clamp(1 - skyB * 9) * mix(1, 0.3, smooth(0.6, 3, S) * smooth(20, 60, h)) * (1 - 0.6 * this.flare); q.uPx.value = Math.max(1.15, this.h / 760); }
   }
   focusLight(center: V3, radius: number) {   // centre in metres relative to the camera
     const s = this.u.uSun.value as THREE.Vector3, c = new THREE.Vector3(...center), L = this.sun; L.target.position.copy(c); L.position.copy(c).addScaledVector(s, 1200); L.target.updateMatrixWorld(); const k = L.shadow.camera; k.left = k.bottom = -radius; k.right = k.top = radius; k.near = 1; k.far = 2600; k.updateProjectionMatrix(); L.shadow.normalBias = radius / this.q.shadow * 2.2; L.castShadow = this.sun.intensity > 0.02;

@@ -4,12 +4,22 @@ import { Engine, QUALITY } from '../gfx/engine';
 import { buildModel } from '../gfx/models';
 import { VMAP } from '../data/vehicles';
 import sites from '../data/sites.json';
+import { FlightView } from '../gfx/flightview';
+import { EXTRA, defaultExtra } from '../gfx/pads';
+import { MISSIONS } from '../data/missions';
+import { padOf, prepare, SMAP } from '../app/load';
 import { add, enu, mul, norm, R, upAt, V3, sub } from '../sim/earth';
 const P = new URLSearchParams(location.search), n = (k: string, d: number) => P.has(k) ? +P.get(k)! : d;
 const W = n('w', 960), H = n('h', 540), c = document.getElementById('c') as HTMLCanvasElement; c.style.width = W + 'px'; c.style.height = H + 'px';
 const q = { ...QUALITY[P.get('q') ?? 'medium'], scale: 1, maxDpr: 1 }; const e = new Engine(c, q);
 (async () => {
-  const t0 = performance.now(); await e.loadTextures('/'); const s: any = sites.find(x => x.id === (P.get('site') ?? 'starbase'))!;
+  const t0 = performance.now(); await e.loadTextures('/'); await e.loadStars('/data/stars.bin');
+  if (P.has('m')) { // a moment in a mission
+    const m = MISSIONS.find(x => x.id === P.get('m'))!, st = SMAP[m.site], pd = padOf(m), coast = await (await fetch(`/data/coast/${st.id}.json`)).json(); const ex = EXTRA[st.id] ?? defaultExtra(); e.setSite(st.lat, st.lon, st.terrain, coast, ex); e.resize(W, H, 1); e.u.uCov.value = n('cov', m.cov ?? 0.25); e.u.uCirrus.value = m.cirrus ?? 0.35; e.ev = n('ev', 0); void pd;
+    const t1 = performance.now(), f = prepare(m), t2 = performance.now(), L = new THREE.TextureLoader(), tx = await Promise.all(['a', 'b', 'd'].map(k => L.loadAsync(`/tex/puff_${k}.webp`))); const fv = new FlightView(e, f, tx), T = n('T', 5); const sh = { ...fv.shotAt(T) }; for (const k of ['az', 'el', 'd', 'fov', 'pad'] as const) if (P.has(k)) (sh as any)[k] = n(k, 0); if (P.has('mode')) sh.mode = P.get('mode') as any; if (P.has('focus')) sh.focus = P.get('focus')!; if (P.has('look')) sh.look = P.get('look') as any;
+    const v = fv.viewFor(sh, T, m.t0 + T, W / H); e.setView(v, T); fv.update(T, v); e.setView(v, T); fv.update(T, v); e.render(); e.renderer.getContext().finish(); const q = fv.focusState; document.title = `ready ${Math.round(performance.now() - t0)} sim ${Math.round(t2 - t1)} ${sh.mode} ${sh.focus} fov ${v.fov.toFixed(1)} alt ${(q.alt / 1000).toFixed(1)} v ${(q.speed * 3.6).toFixed(0)} puffs ${fv.smoke.n} tris ${e.renderer.info.render.triangles} exp ${e.exposure.toFixed(2)}`; (window as any).ready = 1; (window as any).__e = e; return;
+  }
+  const s: any = sites.find(x => x.id === (P.get('site') ?? 'starbase'))!;
   const coast = await (await fetch(`/data/coast/${s.id}.json`)).json(); e.setSite(s.lat, s.lon, s.terrain, coast); e.resize(W, H, 1);
   const up = upAt(n('lat', s.lat), n('lon', s.lon)), f = enu(up), az = n('az', 90) * Math.PI / 180, el = n('el', 0) * Math.PI / 180;
   const dirOf = (a: number, l: number) => norm(add(mul(add(mul(f.n, Math.cos(a)), f.e, Math.sin(a)), Math.cos(l)), up, Math.sin(l)));
