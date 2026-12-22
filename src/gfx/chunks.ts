@@ -52,10 +52,11 @@ const float F1=1./17., F2=1./2.3, F3=1./210., F4=1./.43, F5=1./58.;
 const float CB=0.9, CT=8.2;
 vec2 llUV(vec3 n){return vec2(atan(n.y,n.x)/(2.*PI)+.5,.5+asin(clamp(n.z,-1.,1.))/PI);}
 // wide-area cloud cover: the real cloud map far away, a tunable broken field near the launch site
+vec3 gW=vec3(0.); float gM=.5;   // sideways drift and texture mix for the cloud cells, refreshed by each coverage() call
 float coverage(vec3 p,vec3 n,float lod){
   float g=textureLod(uCloudMap,llUV(n),lod).r; g=smoothstep(.1,.86,g);
   vec4 a=textureLod(uN3,uO3+p*F3,0.), m=textureLod(uN3,uO5+p*F5,max(0.,lod+2.2)); float k=(m.g-.5)*.5+(m.b-.47)*.36+(m.a-.47)*.22;
-  float l=sat((a.r-.6)*2.2+(a.g-.5)*.9+uCov+k);
+  gW=(m.gba-.48)*vec3(7.,7.,5.)+(a.gba-.5)*14.; gM=smoothstep(.32,.62,m.r+(a.b-.5)*.5); float l=sat((a.r-.6)*2.2+(a.g-.5)*.9+uCov+k);
   float w=smoothstep(uCovR,uCovR*.35,acos(clamp(dot(n,uSiteN),-1.,1.))*R);
   g=sat(g*1.05+(a.r-.6)*.35+k*.8*smoothstep(.02,.3,g));
   return mix(g,l,w);
@@ -63,8 +64,8 @@ float coverage(vec3 p,vec3 n,float lod){
 float cloudTop(float c){return mix(1.7,2.7,smoothstep(.1,.55,c))+5.2*smoothstep(.76,1.,c);}
 float cloudD(vec3 p,float h,float c,float lod,bool fine){
   float top=cloudTop(c), hf=(h-CB)/(top-CB); if(hf<=0.||hf>=1.||c<=.02) return 0.;
-  vec4 n=textureLod(uN3,uO1+p*F1,max(0.,lod)); float f=n.g*.5+n.b*.32+n.a*.18;
-  float b=sat((n.r*.55+f*.75-.5)/.44), gr=smoothstep(0.,.07,hf)*(1.-.62*hf*hf)*smoothstep(1.,.72,hf), x=b*gr-(1.-c);
+  vec4 n=textureLod(uN3,uO1+(p+gW)*F1,max(0.,lod)); float f=mix(n.g*.5+n.b*.32+n.a*.18,n.b*.45+n.a*.4+n.g*.15,gM);
+  float b=sat((n.r*mix(.45,.95,gM)+f*mix(.85,.42,gM)-mix(.5,.53,gM))/.44), gr=smoothstep(0.,.07,hf)*(1.-.62*hf*hf)*smoothstep(1.,.72,hf), x=b*gr-(1.-c);
   if(fine){ if(x<=0.) return 0.; if(x<.4){ vec4 m=textureLod(uN3,uO2+p*F2,max(0.,lod+2.88)); float e=m.g*.5+m.b*.3+m.a*.2; e=mix(e,1.-e,sat(hf*4.)); x-=e*.27;
     if(lod<.8&&x>0.&&x<.16){ vec4 q=textureLod(uN3,uO4+p*F4,max(0.,lod+5.3)); x-=(1.-q.g*.55-q.b*.45)*.085*sat(1.-lod); } } } else x-=.12;
   float d=sat(x*7.); float lf=smoothstep(1.,3.6,lod); return mix(d,smoothstep(.25,1.,c)*.22*gr,lf);

@@ -8,7 +8,7 @@ import { enu, gmst, len, mix, moonPos, mul, norm, R, sub, sunDir, upAt, V3, dot,
 
 export interface Quality { name: string; scale: number; maxDpr: number; msaa: number; steps: number; cSteps: number; lSteps: number; cloudRes: number; noise: number; tex: '4k' | '8k'; patch: number; shadow: number; plume: number; env: number; puffs: number }
 export const QUALITY: Record<string, Quality> = {
-  low: { name: 'Low', scale: 0.62, maxDpr: 1.6, msaa: 2, steps: 9, cSteps: 18, lSteps: 2, cloudRes: 0.36, noise: 64, tex: '4k', patch: 1024, shadow: 1024, plume: 18, env: 32, puffs: 900 },
+  low: { name: 'Low', scale: 0.8, maxDpr: 2.4, msaa: 2, steps: 9, cSteps: 18, lSteps: 2, cloudRes: 0.36, noise: 64, tex: '4k', patch: 1024, shadow: 1024, plume: 18, env: 32, puffs: 900 },
   medium: { name: 'Medium', scale: 0.85, maxDpr: 1.5, msaa: 4, steps: 12, cSteps: 28, lSteps: 3, cloudRes: 0.45, noise: 96, tex: '8k', patch: 1024, shadow: 2048, plume: 26, env: 48, puffs: 1800 },
   high: { name: 'High', scale: 1, maxDpr: 1.5, msaa: 4, steps: 16, cSteps: 40, lSteps: 4, cloudRes: 0.5, noise: 128, tex: '8k', patch: 2048, shadow: 2048, plume: 36, env: 64, puffs: 3200 },
   ultra: { name: 'Ultra', scale: 1, maxDpr: 2, msaa: 4, steps: 24, cSteps: 60, lSteps: 5, cloudRes: 0.75, noise: 128, tex: '8k', patch: 2048, shadow: 4096, plume: 52, env: 96, puffs: 5000 },
@@ -112,7 +112,7 @@ export class Engine {
     u.uVolMax.value = this.cloudsOn ? clamp(260 + h * 3.2, 260, 1100) * smooth(1100, 700, h) + 0.001 : 0.001;
     // eye adaptation, worked out from the light in the scene instead of read back from the GPU
     const lit = Math.max((Math.max(0, cs) * S * 0.5 + this.skyLight[1] * 1.2) / Math.PI, S * 0.27 / Math.PI), hi = smooth(20, 90, h), day = Math.max(lit, hi * smooth(-0.35, 0.05, cs) * 0.75, 0.016); this.auto = 0.62 / Math.pow(day, 0.72); this.exposure = clamp(this.auto, 0.42, 5.5) * Math.pow(2, this.ev) / (1 + 2.4 * this.flare * smooth(0.9, 3.6, this.auto));
-    if (this.stars) { const q = (this.stars.material as THREE.ShaderMaterial).uniforms, a = -gmst(v.unix), c2 = Math.cos(a), s2 = Math.sin(a); q.uRot.value.set(c2, -s2, 0, s2, c2, 0, 0, 0, 1); const skyB = this.skyLight[1] / 3.14 * Math.exp(-h / 14); q.uStar.value = 3.4 / this.exposure * clamp(1 - skyB * 9) * mix(1, 0.3, smooth(0.6, 3, S) * smooth(20, 60, h)) * (1 - 0.6 * this.flare); q.uPx.value = Math.max(1.15, this.h / 760); }
+    if (this.stars) { const q = (this.stars.material as THREE.ShaderMaterial).uniforms, a = -gmst(v.unix), c2 = Math.cos(a), s2 = Math.sin(a); q.uRot.value.set(c2, -s2, 0, s2, c2, 0, 0, 0, 1); const skyB = this.skyLight[1] / 3.14 * Math.exp(-h / 14); q.uStar.value = 3.4 / this.exposure * clamp(1 - skyB * 9) * mix(1, 0.34 * smooth(34, 85, h), smooth(-0.16, 0.0, cs)) * (1 - 0.6 * this.flare); q.uPx.value = Math.max(1.15, this.h / 760); }
   }
   focusLight(center: V3, radius: number) {   // centre in metres relative to the camera
     const s = this.u.uSun.value as THREE.Vector3, c = new THREE.Vector3(...center), L = this.sun; L.target.position.copy(c); L.position.copy(c).addScaledVector(s, 1200); L.target.updateMatrixWorld(); const k = L.shadow.camera; k.left = k.bottom = -radius; k.right = k.top = radius; k.near = 1; k.far = 2600; k.updateProjectionMatrix(); L.shadow.normalBias = radius / this.q.shadow * 2.2; L.castShadow = this.sun.intensity > 0.02;

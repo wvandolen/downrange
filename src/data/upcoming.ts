@@ -1,0 +1,33 @@
+// What is on the board next. Snapshot of 21 December 2026; the app swaps in fresh times when it can reach a schedule service.
+export interface Up { id: string; name: string; rocket: string; model: string; site: string; pad: string; t: string; prec: 'min' | 'day' | 'month' | 'quarter'; orbit?: string; inc?: number; exact?: boolean; note?: string; mission?: string; state?: 'flown' | 'flying'; who: string; pay?: number }
+export const SNAP = '2026-12-21';
+export const UPCOMING: Up[] = [
+  { id: 'cz8a-32', name: 'SatNet LEO Group 32', rocket: 'Long March 8A', model: 'cz7', site: 'wenchang', pad: 'C1', t: '2026-12-21T00:46:00Z', prec: 'min', orbit: 'LEO', inc: 50, state: 'flown', who: 'CASC', pay: 6 },
+  { id: 'centispace', name: 'CentiSpace-1 07-01/02', rocket: 'Kuaizhou-1A', model: 'smallsolid', site: 'jiuquan', pad: '96', t: '2026-12-21T18:37:00Z', prec: 'min', orbit: 'LEO', inc: 55, state: 'flown', who: 'ExPace', pay: 0.2 },
+  { id: 'starship-16', name: 'Starship Flight 16', rocket: 'Starship V3', model: 'starship3', site: 'starbase', pad: '2', t: '2026-12-21T21:13:30Z', prec: 'min', state: 'flying', mission: 'starship-16', exact: true, who: 'SpaceX' },
+  { id: 'metop-sg-b1', name: 'Metop-SG B1', rocket: 'Ariane 62', model: 'ariane6', site: 'kourou', pad: '4', t: '2026-12-23T00:36:00Z', prec: 'min', orbit: 'SSO', inc: 98.7, exact: true, who: 'Arianespace', pay: 4.2 },
+  { id: 'loxsat', name: 'LOXSAT 1', rocket: 'Electron', model: 'electron', site: 'mahia', pad: '1B', t: '2026-12-23T01:45:00Z', prec: 'min', orbit: 'LEO', inc: 45, exact: true, who: 'Rocket Lab', pay: 0.22 },
+  { id: 'sl-15-21', name: 'Starlink 15-21', rocket: 'Falcon 9', model: 'falcon9', site: 'vandenberg', pad: '4E', t: '2026-12-23T20:02:00Z', prec: 'min', orbit: 'LEO', inc: 70, exact: true, who: 'SpaceX', pay: 13.5 },
+  { id: 'iride-1', name: 'IRIDE 1', rocket: 'Vega-C', model: 'vega', site: 'kourou', pad: 'V', t: '2026-12-26T09:44:00Z', prec: 'min', orbit: 'SSO', inc: 97.5, exact: true, who: 'Avio', pay: 1.2 },
+  { id: 'cz4b', name: 'Payload not announced', rocket: 'Long March 4B', model: 'cz2d', site: 'jiuquan', pad: '94', t: '2026-12-26T11:40:00Z', prec: 'min', orbit: 'SSO', inc: 97.8, exact: true, who: 'CASC', pay: 1.5 },
+  { id: 'jielong3', name: 'Payload not announced', rocket: 'Smart Dragon 3', model: 'smallsolid', site: 'yellowsea', pad: 'S', t: '2026-12-27T00:00:00Z', prec: 'day', orbit: 'LEO', inc: 50, who: 'China Rocket', pay: 0.2 },
+  { id: 'ussf-494', name: 'USSF-494', rocket: 'Falcon 9', model: 'falcon9', site: 'vandenberg', pad: '4E', t: '2026-12-28T01:48:00Z', prec: 'min', orbit: 'LEO', inc: 70, exact: true, who: 'SpaceX', pay: 9 },
+  { id: 'cz12-sn', name: 'SatNet LEO group', rocket: 'Long March 12', model: 'cz7', site: 'wenchang', pad: 'C1', t: '2026-12-28T20:00:00Z', prec: 'min', orbit: 'LEO', inc: 50, who: 'CASC', pay: 7 },
+  { id: 'sl-15-19', name: 'Starlink 15-19', rocket: 'Falcon 9', model: 'falcon9', site: 'vandenberg', pad: '4E', t: '2026-12-30T18:21:00Z', prec: 'min', orbit: 'LEO', inc: 70, exact: true, who: 'SpaceX', pay: 13.5 },
+  { id: 'ussf-25', name: 'USSF-25', rocket: 'Vulcan Centaur', model: 'vulcan', site: 'cape', pad: '41', t: '2026-12-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 28.6, exact: true, who: 'ULA', pay: 8 },
+  { id: 'blacksky', name: 'BlackSky Gen-3 7', rocket: 'Electron', model: 'electron', site: 'mahia', pad: '1A', t: '2026-12-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 59, exact: true, who: 'Rocket Lab', pay: 0.2 },
+  { id: 'cz12a-2', name: 'Second flight', rocket: 'Long March 12A', model: 'zhuque3', site: 'jiuquan', pad: '96', t: '2026-12-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 55, who: 'CASC', pay: 5 },
+  { id: 'nrol-195', name: 'NROL-195', rocket: 'Falcon 9', model: 'falcon9', site: 'vandenberg', pad: '4E', t: '2027-01-03T08:50:00Z', prec: 'min', orbit: 'LEO', inc: 70, exact: true, who: 'SpaceX', pay: 9 },
+  { id: 'igs', name: 'IGS Optical', rocket: 'H3-30', model: 'h3', site: 'tanegashima', pad: '2', t: '2027-01-10T23:00:00Z', prec: 'day', orbit: 'SSO', inc: 97.4, exact: true, who: 'JAXA / MHI', pay: 2.5 },
+  { id: 'starliner-1', name: 'Starliner-1', rocket: 'Atlas V N22', model: 'atlas5', site: 'cape', pad: '41', t: '2027-01-19T19:35:00Z', prec: 'min', orbit: 'ISS', inc: 51.6, who: 'ULA / Boeing', pay: 11 },
+  { id: 'kairos-4', name: 'Space Domain Awareness satellite', rocket: 'Kairos', model: 'smallsolid', site: 'kii', pad: '1', t: '2027-01-22T06:00:00Z', prec: 'min', orbit: 'SSO', inc: 97.4, who: 'Space One', pay: 0.15 },
+  { id: 'aspera', name: 'Aspera', rocket: 'Electron', model: 'electron', site: 'mahia', pad: '1B', t: '2027-01-29T00:00:00Z', prec: 'day', orbit: 'LEO', inc: 45, exact: true, who: 'Rocket Lab', pay: 0.1 },
+  { id: 'leo-lf06', name: 'Amazon Leo LF-06', rocket: 'Falcon 9', model: 'falcon9', site: 'cape', pad: '40', t: '2027-01-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 51.9, exact: true, who: 'SpaceX', pay: 13.5 },
+  { id: 'aayulsat', name: 'AayulSAT-1A', rocket: 'SSLV', model: 'smallsolid', site: 'sriharikota', pad: '1', t: '2027-01-31T00:00:00Z', prec: 'month', orbit: 'SSO', inc: 97.4, who: 'ISRO', pay: 0.2 },
+  { id: 'griffin-1', name: 'Griffin Mission One', rocket: 'Falcon Heavy', model: 'falconheavy', site: 'cape', pad: '39A', t: '2027-01-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 28.6, exact: true, who: 'SpaceX / Astrobotic', pay: 6 },
+  { id: 'sda-t2tl', name: 'SDA T2TL-C', rocket: 'Falcon 9', model: 'falcon9', site: 'cape', pad: '40', t: '2027-01-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 80, exact: true, who: 'SpaceX', pay: 9 },
+  { id: 'ax-5', name: 'Axiom-5', rocket: 'Falcon 9 with Dragon', model: 'crewdragon', site: 'cape', pad: '39A', t: '2027-01-31T00:00:00Z', prec: 'month', orbit: 'ISS', inc: 51.6, exact: true, who: 'SpaceX / Axiom', pay: 12.5 },
+  { id: 'starship-17', name: 'Starship Flight 17', rocket: 'Starship V3', model: 'starship3', site: 'cape', pad: '39A', t: '2027-01-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 30, exact: true, who: 'SpaceX', pay: 48, note: 'Planned as the first Starship from Florida.' },
+  { id: 'plato', name: 'PLATO', rocket: 'Ariane 62', model: 'ariane6', site: 'kourou', pad: '4', t: '2027-03-31T00:00:00Z', prec: 'month', orbit: 'LEO', inc: 6, exact: true, who: 'Arianespace', pay: 2.4 },
+  { id: 'haven-1', name: 'Haven-1', rocket: 'Falcon 9', model: 'falcon9', site: 'cape', pad: '40', t: '2027-03-31T00:00:00Z', prec: 'quarter', orbit: 'LEO', inc: 51.6, exact: true, who: 'SpaceX / Vast', pay: 14 },
+];

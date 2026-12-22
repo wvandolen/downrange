@@ -123,7 +123,7 @@ export function fly(m: Mission, V: Vehicle, pad: Pad): Flight {
   const capName = V.capsule?.name ?? m.payloadName ?? 'Payload';
   const hk: Hook = { onEvent: (id, q, i) => {
     const t = q.t, snap = copy(q), sd = side(t, q.nose), id0 = cur.id;
-    if (id === 'strapsep') { const g = straps[i]; ev('strapsep' + i, g.s.name.replace(/,.*/, '') + ' separation', t, id0, 'main', undefined, i === 0 ? T.strapsep : undefined); if (g.end < t - 1.2 && g.s.eng[0].fuel !== 'solid') ev('beco', 'Booster engine cutoff', g.end, id0, 'small');
+    if (id === 'strapsep') { const g = straps[i]; ev('strapsep' + i, (straps.length > 1 ? g.s.name.replace(/s?(,.*)?$/, '') : 'Booster') + ' separation', t, id0, 'main', undefined, i === 0 ? T.strapsep : undefined); if (g.end < t - 1.2 && g.s.eng[0].fuel !== 'solid') ev('beco', 'Booster engine cutoff', g.end, id0, 'small');
       close(t); const old = cur; for (let j = 0; j < g.s.count; j++) jobs.push(() => dropStrap(g, j, snap, sd, old)); q.strap[i].on = false; rec = new Rec(); open(t, old.id); relight(old, t); }
     if (id === 'fairing') { ev('fairing', V.fairing!.name ?? 'Fairing jettison', t, id0, 'main', undefined, T.fairing); close(t); const old = cur; for (const j of [0, 1]) jobs.push(() => dropFairing(j, snap, sd, old)); q.fair = false; rec = new Rec(); open(t, old.id); relight(old, t); }
     if (id === 'les') { ev('les', V.les!.name ?? 'Escape tower jettison', t, id0, 'main', undefined, T.les); close(t); const old = cur; jobs.push(() => dropLes(snap, sd, old)); q.les = false; rec = new Rec(); open(t, old.id); relight(old, t); }
