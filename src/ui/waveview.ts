@@ -58,7 +58,7 @@ export class WaveNames {
   private held = new Map<string, Held>(); private brief = new Map<string, number>(); private used: Box[] = []; private now = 0; private ease = 0; private breath = -1e9;
   /** `keep` lists what is lying over the picture already. */
   draw(o: Overlay, f: WaveField, keep: Box[], small: boolean) {
-    const g = o.g, now = performance.now() / 1000; this.ease = Math.exp(-9 * clamp(now - this.now, 0, 0.1)); this.now = now; for (const [k, h] of this.held) if (now - h.seen > 0.3) this.held.delete(k);
+    const g = o.g, now = performance.now() / 1000; for (const [k, h] of this.held) if (now - h.seen > 0.3 && h.seen < this.now) this.held.delete(k); /* gone for a while, and not just because pictures come slowly */ this.ease = Math.exp(-9 * clamp(now - this.now, 0, 0.1)); this.now = now;
     this.used = keep.map(b => [...b] as Box); g.save(); g.setLineDash([]); g.lineJoin = 'round'; let n = 0; const most = small ? 5 : 9;
     for (const q of f.live) {
       if (n >= (small ? 1 : 2) || !(q.w.marks.length || q.w.kind === 'blast') || q.k < 0.03) continue; if (n && (q.w.name === f.live[0].w.name || f.live[0].w.kind === 'blast')) continue; const key = 'f' + q.w.t0 + q.w.body, name = { t: q.w.name, b: true }, press = { t: kPa(q.p), num: true, b: true };
