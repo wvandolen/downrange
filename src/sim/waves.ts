@@ -40,9 +40,9 @@ export const push = (fuel: Fuel, flow: number, rise: number, h: number) => { con
 export const roar = (P: number, h: number) => paOf(10 * Math.log10(0.005 * Math.max(1, P) / 1e-12) - 10 * Math.log10(spread(h)) + 5) * Math.sqrt(air(h).rho / 1.225);
 
 /** One breath of engine noise on its way out. Behind something slower than sound the breaths sit one inside the other; past Mach 1 they pile up into the shock cone. */
-export interface Breath { c: V3; r: number; p: number }
+export interface Breath { /** when it left */ t: number; c: V3; r: number; p: number }
 export function noise(f: Flight, T: number, every = 0.9, keep = 6.4): Breath[] {
-  const out: Breath[] = []; for (const b of f.bodies) { if (!b.engines.length || b.kind === 'fairing' || b.kind === 'les' || T < b.t0 || T - keep > b.t1) continue; for (let k = Math.ceil((T - keep) / every); k * every < T - 0.03; k++) { const t = k * every; if (t < b.t0 || t >= b.t1) continue; const s = stateAt(b, t); if (s.pa < 1200) continue; const e = engines(b, t, s.pa); if (e.F < 3e3) continue; const c = add(s.p, s.ax, e.y - b.cg), h = Math.max(0, len(c) - R), r = air(h).a * (T - t), p = roar(e.P, h) / Math.max(8, r) * smooth(1200, 9000, s.pa); if (dB(p) > 116) out.push({ c, r, p }); } } return out;
+  const out: Breath[] = []; for (const b of f.bodies) { if (!b.engines.length || b.kind === 'fairing' || b.kind === 'les' || T < b.t0 || T - keep > b.t1) continue; for (let k = Math.ceil((T - keep) / every); k * every < T - 0.03; k++) { const t = k * every; if (t < b.t0 || t >= b.t1) continue; const s = stateAt(b, t); if (s.pa < 1200) continue; const e = engines(b, t, s.pa); if (e.F < 3e3) continue; const c = add(s.p, s.ax, e.y - b.cg), h = Math.max(0, len(c) - R), r = air(h).a * (T - t), p = roar(e.P, h) / Math.max(8, r) * smooth(1200, 9000, s.pa); if (dB(p) > 116) out.push({ t, c, r, p }); } } return out;
 }
 
 // ------------------------------------------------------------------------------------------------ faster than sound
