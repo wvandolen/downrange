@@ -1,12 +1,13 @@
 // Everything about pressure waves that can be seen: which ones are out there at a given second, what they look like in the picture, and the chart and figures in the console.
 import type { FlightView } from '../gfx/flightview';
 import type { Shells } from '../gfx/shells';
-import { add, clamp, cross, dot as dotp, enu, len, mul, norm, R, smooth, sub, V3 } from '../sim/earth';
+import { add, air, clamp, cross, dot as dotp, enu, len, mul, norm, R, smooth, sub, V3 } from '../sim/earth';
 import type { Overlay } from './overlay';
 import { airless, Breath, Cone, cones, dB, front, Mark, noise, PSI, Wave, wavesOf } from '../sim/waves';
 import { fx, n0, sig } from './dom';
 import type { Sheet } from './ink';
 import type { Flight } from '../sim/types';
+import { Bell, run } from '../audio/bell';
 const INK: V3 = [0.72, 0.89, 1], WARN: V3 = [1, 0.8, 0.28], BAD: V3 = [1, 0.4, 0.32];
 export interface Live { w: Wave; age: number; r: number; p: number; /** 0 to 1, how clearly it shows */ k: number }
 export interface Ring { w: Wave; m: Mark; k: number }
@@ -16,20 +17,20 @@ export const far = (r: number) => r < 995 ? `${n0(r)} m` : r < 9950 ? `${fx(r / 
 export const tone = (w: Wave, m?: Mark): V3 => w.kind !== 'blast' ? INK : m ? (m.bad === 2 ? BAD : m.bad === 1 ? WARN : INK) : WARN;
 /** How long a ring stays after the front has passed. */
 const stays = (w: Wave) => w.kind === 'blast' ? 34 : 2.6;
-/** One stroke of the bell: when, how many semitones above the lowest note, and how long it rings (seconds). */
-export interface Bell { t: number; up: number; long: number; loud: number }
-const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 export class WaveField {
-  /** For every wave that leaves rings, a bell each time the front crosses one: a run of short notes that walks down the scale, the last one long. */ bells: Bell[] = []; list: Wave[] = []; live: Live[] = []; rings: Ring[] = []; breath: Breath[] = []; cone: Cone[] = []; private fv: FlightView | null = null; T = 0;
-  set(fv: FlightView | null) { this.fv = fv; this.list = fv ? wavesOf(fv.f) : []; this.live = []; this.rings = []; this.breath = []; this.cone = []; this.bells = []; let last = -9; for (const w of this.list) { const m = w.marks.filter(m => m.t < 13 && m.r > 20); if (!m.length || Math.abs(w.t0 - last) < 0.3) continue; last = w.t0; m.forEach((q, i) => { const left = m.length - 1 - i; this.bells.push({ t: w.t0 + q.t, up: STEPS[Math.min(8, left)] - (w.kind === 'blast' ? 5 : 0), long: left ? clamp((m[i + 1].t - q.t) * 0.9, 0.3, 1.1) : 3.4, loud: left ? 0.62 + 0.38 * left / m.length : 0.8 }); }); } }
+  /** For every wave that leaves rings, a stroke of the bell each time the front crosses one. */ bells: Bell[] = []; list: Wave[] = []; live: Live[] = []; rings: Ring[] = []; /** the nameless rings of an explosion's first second */ private flash: { w: Wave; r: number; k: number }[] = []; breath: Breath[] = []; cone: Cone[] = []; private fv: FlightView | null = null; T = 0;
+  set(fv: FlightView | null) { this.fv = fv; this.list = fv ? wavesOf(fv.f) : []; this.live = []; this.rings = []; this.breath = []; this.cone = []; this.bells = []; this.flash = []; let last = -9; for (const w of this.list) {
+      if (Math.abs(w.t0 - last) < 0.3) continue; const q = w.quick, m = w.marks.filter(m => m.t < 13 && m.r > 20); if (!q && !m.length) continue; last = w.t0; if (!q) { this.bells.push(...run(m.map(m => w.t0 + m.t), false)); continue; }
+      this.bells.push(...run(q.map(q => w.t0 + q.t), true)); const end = q[q.length - 1].t + 0.45; for (const x of m) if (x.t > end) this.bells.push({ t: w.t0 + x.t, up: -3, loud: 0.8, long: false }); } }
   at(T: number) {
-    this.T = T; this.live = []; this.rings = []; const fv = this.fv; if (!fv) return; for (const w of this.list) { const age = T - w.t0; if (age <= 0 || age > w.life + stays(w)) continue; const r = w.at(age), p = w.over(r), blast = w.kind === 'blast', k = clamp((dB(p) - (blast ? 130 : 114)) / (blast ? 44 : 50)) * smooth(w.life, w.life * 0.7, age); if (k > 0.004) this.live.push({ w, age, r, p, k }); for (const m of w.marks) { const a = age - m.t, h = stays(w); if (a > 0 && a < h) this.rings.push({ w, m, k: smooth(0, 0.08, a) * smooth(h, h * 0.45, a) }); } }
+    this.T = T; this.live = []; this.rings = []; this.flash = []; const fv = this.fv; if (!fv) return; for (const w of this.list) { const age = T - w.t0; if (age <= 0 || age > w.life + stays(w)) continue; const r = w.at(age), p = w.over(r), blast = w.kind === 'blast', k = clamp((dB(p) - (blast ? 130 : 114)) / (blast ? 44 : 50)) * smooth(w.life, w.life * 0.7, age); if (k > 0.004) this.live.push({ w, age, r, p, k }); for (const m of w.quick ?? []) { const a = age - m.t; if (a > 0 && a < 1.5) this.flash.push({ w, r: m.r, k: smooth(0, 0.03, a) * (1 - a / 1.5) ** 1.4 }); } for (const m of w.marks) { const a = age - m.t, h = stays(w); if (a > 0 && a < h) this.rings.push({ w, m, k: smooth(0, 0.08, a) * smooth(h, h * 0.45, a) }); } }
     this.live.sort((a, b) => rank(b.w) - rank(a.w) || b.k - a.k); this.breath = noise(fv.f, T); this.cone = cones(fv.f, T, b => fv.runOf(b).span);
   }
   /** Something has blown up where there is no air to carry a wave. */ get space() { const b = this.fv?.f.booms?.at(-1); return !!b && b.t <= this.T && airless(b.h); }
   /** Hands the shapes to the pass that draws them. */
   feed(s: Shells, look: number) {
     s.balls = []; s.horns = []; for (const q of this.breath) { const k = clamp((dB(q.p) - 116) / 50); s.balls.push({ c: q.c, r: q.r, col: INK, fill: 0.16 * k, line: 0.34 * k, net: 0, wash: 6 + q.r * 0.03, mark: false }); } if (s.max < 20) s.balls = s.balls.slice(-3);
+    for (const q of this.flash) s.balls.push({ c: q.w.c, r: q.r, col: BAD, fill: 0, line: 0.7 * q.k, net: 0, wash: 1, mark: true });
     for (const q of this.rings) { const c = tone(q.w, q.m); s.balls.push({ c: q.w.c, r: q.m.r, col: c, fill: 0, line: 0.62 * q.k, net: 0, wash: 1, mark: true }); }
     for (const q of [...this.live].reverse()) s.balls.push({ c: q.w.c, r: q.r, col: tone(q.w), fill: 0.62 * q.k, line: 0.35 * Math.min(1, q.k * 5) + 0.65 * q.k, net: 0.75 * q.k, wash: 14 + q.r * 0.11, mark: false }); if (s.balls.length > s.max) s.balls = s.balls.slice(-s.max);
     for (const q of this.cone) { const L0 = q.b.len, L = Math.min(q.L, Math.max(L0 * 9, look * 2.4)), k = clamp((dB(q.over(L0)) - 118) / 52); s.horns.push({ tip: q.tip, back: q.back, mu: q.mu, L, col: INK, k: k * (q.tail ? 0.55 : 1) * smooth(0, L0 * 0.4, L), step: q.M * 300 * 0.25, run: (this.T * q.M * 300) % 1e5 }); } if (s.max < 20) s.horns = s.horns.filter((_, i) => i % 2 === 0);
@@ -121,5 +122,7 @@ export function para(S: Sheet, t: string, x: number, y: number, w: number, o: { 
 /** What is known about something that blew up, in place of the drawing of it. */
 export function drawLoss(S: Sheet, f: Flight) {
   const q = f.booms?.at(-1), T = S.tone; if (!q) return; const all = q.left.reduce((a, x) => a + x.t, 0), w = S.w - 28; let y = para(S, q.real ? 'Vehicle lost' : 'Vehicle destroyed', 14, S.h < 150 ? 24 : 34, w, { s: 17, w: 600, col: T.bad }) + 2; if (q.why) y = para(S, q.why, 14, y, w, { s: 14 }) + 5;
-  for (const [a, b] of [['Propellant on board', all < 0.05 ? 'none' : `${sig(all)} t`], ['Fireball', q.h > 35e3 ? 'none, too little air' : `${n0(q.size)} m across, ${n0(q.lasts)} s`], ['Speed', `${n0(len(q.v) * 3.6)} km/h, ${q.h < 9950 ? fx(q.h / 1000, 1) : n0(q.h / 1000)} km up`]] as const) { if (y > S.h - 4) return; S.text(a, 14, y, { s: 14, col: T.dim }); S.text(b, S.w - 14, y, { s: 14, w: 600, num: true, a: 'r' }); y += 20; }
+  const A = air(q.h), share = A.p / 101325 * 100, secs = q.lasts < 9.95 ? fx(q.lasts, 1) : n0(q.lasts), wide = q.size < 995 ? `${n0(Math.round(q.size / 10) * 10)} m across` : `${fx(q.size / 1000, 1)} km across`;
+  const rows: [string, string][] = [['Propellant on board', all < 0.05 ? 'none' : `${sig(all)} t`], [q.low > 0.5 ? 'Fire' : 'Flash', `${secs} s`], ['Cloud', all < 0.05 ? 'none' : q.open > 0.5 ? 'flies apart at 1 km/s' : wide], ['Air around it', A.p < 0.05 ? 'none' : `${kPa(A.p)}, ${share < 0.01 ? 'next to none' : `${share < 1 ? fx(share, 2) : n0(share)}% of sea level`}`], ['Speed', `${n0(len(q.v) * 3.6)} km/h, ${q.h < 9950 ? fx(q.h / 1000, 1) : n0(q.h / 1000)} km up`]];
+  for (const [a, b] of rows) { if (y > S.h - 4) return; S.text(a, 14, y, { s: 14, col: T.dim }); S.text(b, S.w - 14, y, { s: 14, w: 600, num: true, a: 'r' }); y += 20; }
 }

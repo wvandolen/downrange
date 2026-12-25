@@ -7,6 +7,9 @@ import type { LineMap } from './linemap';
 import type { Line } from './plate';
 export type CamKey = 'auto' | CamMode | 'engines';
 export const CAMS: [CamKey, string][] = [['auto', 'Auto'], ['pad', 'Pad'], ['track', 'Telescope'], ['chase', 'Alongside'], ['onboard', 'On board'], ['engines', 'Engines'], ['map', 'Map']];
+/** The cameras of one flight. Only a ship with a crew that came home has one in the cabin. */
+export const camsOf = (cabin: boolean): [CamKey, string][] => cabin ? [...CAMS.slice(0, 5), ['cabin', 'Cabin'], ...CAMS.slice(5)] : CAMS; const ALL = camsOf(true);
+export const camName = (k: string) => ALL.find(c => c[0] === k)?.[1] ?? '';
 export const RATES = [0.25, 1, 2, 5, 10, 25, 100, 1000];
 export interface FlightHooks { scrub(t: number): void; hold(b: boolean): void; jump(t: number): void; play(): void; rate(d: number): void; cam(k: CamKey): void; subject(id: string): void; sound(): void; hide(): void; exit(): void; display(): void; line(): void; measure(): void; /** pressure waves on or off */ waves(): void; /** engines silent, so that the waves can be heard as bells */ bells(): void; /** Blows up whatever the camera follows; `undo` puts it together again. */ destruct(): void; undo(): void; fate(): Fate }
 /** What the destruct switch may do right now. */
@@ -48,4 +51,5 @@ export class Info {
   nameOf(x: Body) { const s = this.f.vehicle.straps?.find(q => x.id.startsWith(q.id)); return s ? s.name.replace(/s?( [А-Я ]+|,.*)?$/, '') : x.name; }
 }
 /** Writes the name of a stop the way it sits in the middle of a sentence. */
-export const lower = (s: string) => s.toLowerCase().replace(/^(seco|meco|max q)\b/, x => x.toUpperCase().replace('MAX Q', 'Max Q'));
+const PROPER = /^(Algol|Altair|Antares|Apollo|Castor|Centaur|Common|Dragon|Extra|Falcon|Fregat|Gemini|Max|Mercury|Orion|Proton|Shenzhou|Soyuz|Sputnik|Starship|Super|Titan|Voskhod|Vostok|Vulcan|Zefiro)$/;
+export const lower = (s: string) => { const w = s.split(/[ ,]/)[0]; return /^[A-Z][a-z]+$/.test(w) && !PROPER.test(w) ? s[0].toLowerCase() + s.slice(1) : s; };

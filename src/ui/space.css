@@ -7,7 +7,6 @@
 .stops [aria-current=true]{color:var(--ink);font-weight:700}.stops [aria-current=true] i{border-color:var(--ink);background:var(--c)}.stops button:hover{color:var(--ink)}
 .stops+.tabs{margin-top:10px}.sheet>.tabs[hidden],.sheet>.pane[hidden]{display:none!important}
 
-.space #gl{cursor:grab;touch-action:none}.space #gl:active{cursor:grabbing}.space .world{pointer-events:none!important}
 .shud{position:absolute;inset:0;pointer-events:none}.shud>*{pointer-events:auto}
 .stools{position:absolute;right:calc(16px + var(--sar));top:calc(16px + var(--sat));display:flex;gap:6px}
 .stools button{width:44px;height:44px;border-radius:5px;background:var(--face);color:var(--dim);display:grid;place-items:center}.stools button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -5px 0 var(--c)}

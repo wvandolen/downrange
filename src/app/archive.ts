@@ -5,13 +5,14 @@ import { VMAP } from '../data/vehicles';
 import type { Mission } from '../sim/types';
 import { PadInfo, Site, SITES, SMAP } from './load';
 import { LOSSES } from '../data/losses';
+import { crewOf } from '../data/crews';
 import { asset } from './files';
 export interface Row { i: number; tag: string; t: number; hasTime: boolean; rocket: string; family: string; name: string; site: Site; pad: PadInfo; padName: string; agency: string; bloc: string; ok: boolean; orbit: string; inc: number | null }
 export interface Log { rows: Row[]; through: string; source: string }
 export const NICE: Record<string, string> = { 'Chang Zheng': 'Long March', 'Tsiklon': 'Tsyklon', 'Gushenxing': 'Ceres', 'Shuang Quxian': 'Hyperbola', 'Lijian': 'Kinetica', 'Jielong': 'Smart Dragon', 'Yinli': 'Gravity', 'LVM3': 'LVM3' };
 const nice = (s: string) => { for (const k in NICE) if (s.startsWith(k)) return NICE[k] + s.slice(k.length); return s; };
 export async function loadLog(url: string): Promise<Log> {
-  const d = await (await asset(url)).json(); return { through: d.through, source: d.source, rows: d.rows.map((r: any[], i: number): Row => { const site = SITES[r[6]], raw = d.pad[r[7]]; return { i, tag: r[0], t: r[1], hasTime: !!r[2], rocket: nice(d.vehicle[r[3]]), family: d.family[r[4]], name: r[5], site, pad: site.pads.find(p => p.gcat.includes(raw)) ?? site.pads[0], padName: raw, agency: d.agency[r[8]], bloc: d.bloc[r[9]], ok: !!r[10], orbit: d.orbit[r[11]], inc: r[12] }; }) };
+  const d = await (await asset(url)).json(); return { through: d.through, source: d.source, rows: d.rows.map((r: any[], i: number): Row => { const site = SITES[r[6]], raw = d.pad[r[7]]; return { i, tag: r[0], t: r[1], hasTime: !!r[2], rocket: nice(d.vehicle[r[3]]), family: d.family[r[4]], name: crewOf(r[0])?.flight ?? r[5], site, pad: site.pads.find(p => p.gcat.includes(raw)) ?? site.pads[0], padName: raw, agency: d.agency[r[8]], bloc: d.bloc[r[9]], ok: !!r[10], orbit: d.orbit[r[11]], inc: r[12] }; }) }; /* the log has serial numbers for ships that carried people; their flights are better known by name */
 }
 /** Which model stands in for a rocket, and whether it is the real thing. */
 export function modelFor(rocket: string, family: string, name = ''): [string, boolean] {

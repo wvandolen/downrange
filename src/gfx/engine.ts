@@ -35,7 +35,7 @@ export const LOOKS: Record<string, Look> = {   // base, plants, bare ground, wet
   atoll: { pal: ['#d9cfae', '#3f5e2d', '#efe6cb', '#a9a27c'], p: [0.5, 0.05, 0, 0.05], water: '#2a9aa0' },
   sea: { pal: ['#806f50', '#4b5b34', '#d0c39a', '#605a40'], p: [0.5, 0.1, 0.1, 0.04], water: '#164a60' }, air: { pal: ['#806f50', '#4b5b34', '#d0c39a', '#605a40'], p: [0.5, 0.1, 0.1, 0.04], water: '#164a60' },
 };
-export interface View { pos: V3; fwd: V3; up: V3; fov: number; unix: number; near?: number }
+export interface View { pos: V3; fwd: V3; up: V3; fov: number; unix: number; near?: number; /** From inside a ship: what flies outside is only seen through its windows. */ inside?: boolean }
 type U = Record<string, THREE.IUniform>;
 const FAR = 6e7;
 
@@ -138,6 +138,8 @@ export class Engine {
   focusLight(center: V3, radius: number) {   // centre in metres relative to the camera
     const s = this.u.uSun.value as THREE.Vector3, c = new THREE.Vector3(...center), L = this.sun; L.target.position.copy(c); L.position.copy(c).addScaledVector(s, 1200); L.target.updateMatrixWorld(); const k = L.shadow.camera; k.left = k.bottom = -radius; k.right = k.top = radius; k.near = 1; k.far = 2600; k.updateProjectionMatrix(); L.shadow.normalBias = radius / this.q.shadow * 2.2; this.renderer.shadowMap.autoUpdate = this.sun.intensity > 0.02;
   }
+  /** The Sun shining into a cabin a few metres wide. The outside view covers half a kilometre with the same shadow picture, which is far too coarse for a window. */
+  cabinLight(center: V3, radius: number) { const s = this.u.uSun.value as THREE.Vector3, L = this.sun, c = L.target.position.set(...center); L.position.copy(c).addScaledVector(s, radius * 4); L.target.updateMatrixWorld(); const k = L.shadow.camera; k.left = k.bottom = -radius; k.right = k.top = radius; k.near = radius; k.far = radius * 8; k.updateProjectionMatrix(); L.shadow.normalBias = radius / this.q.shadow * 1.5; this.renderer.shadowMap.autoUpdate = this.sun.intensity > 0.02; }
   updateEnv(force = false) {
     const v = this.view, key = [Math.round(Math.log2(this.alt + 0.05) * 3), Math.round(v.pos[0] / 6e4), Math.round(v.pos[1] / 6e4), Math.round(v.pos[2] / 6e4), Math.round(this.sunUp * 60)].join(); const cut = len(sub(v.pos, this.envPos)) > Math.max(4000, this.alt * 400); if (!force && !cut && (key === this.envKey || this.frame - this.envAt < 12)) return; this.envPos = v.pos; this.envKey = key; this.envAt = this.frame;
     const fw = this.u.uFire.value.w; this.u.uFire.value.w = 0; const vm = this.u.uVolMax.value; this.u.uVolMax.value = 0.001; this.cubeCam.update(this.renderer, this.envScene); this.u.uVolMax.value = vm; this.u.uFire.value.w = fw;

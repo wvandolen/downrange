@@ -2,20 +2,17 @@
 import { stateAt } from '../sim/fly';
 import type { Body, Ev, Flight, Mission, State } from '../sim/types';
 import { FLAT } from '../data/vehicles';
+import { crewOf } from '../data/crews';
 import { ALTS, DOWNS, line, SPEEDS, PACKS } from './lines';
 export interface Cue { t: number; id: string; d: number; /** 0 and 1 are the calls that matter; 2 and 3 fill the quiet in between. */ p: number }
 /** 0 has to be said then, 1 may slip a little, 2 needs some quiet round it, 3 fills a long silence. */
 interface Want { t: number; ids: string[]; pri: 0 | 1 | 2 | 3; late: number }
 
-/** Archive entries go by serial number, so the ones that carried people are listed here. */
-const PEOPLE = [/^OV-/, /^Mercury SC(13|16|18|20)$/, /^Gemini SC([3-9]|1[0-2])$/, /^Vostok-3A No\. [3-8]$/, /^Voskhod (3KV No\. 3|3KD No\. 4)$/, /^(Apollo )?CM-(10[1346789]|11[0-46-8]|111)$/, /^Soyuz (No\.|7K|TM No|11F732|MS-)/, /^Shenzhou ([5679]|1\d|2[013-9])\b/i, /^shenzhou (qihao|jiu)/i, /^Dragon C2(06|07|10|12|13)/, /^Starliner SC3$/];
-/** Test flights and rescue ships of the same types that went up with nobody inside. */
-const EMPTY = new Set('1966-107 1966-F12 1967-009 1967-105 1967-107 1968-029 1968-030 1968-072 1968-093 1972-045 1973-041 1973-096 1974-018 1974-036 1974-061 1974-064 1975-093 1975-106 1976-114 1978-036 1979-008 1979-049 1979-103 1986-035 2019-055 2019-094 2023-024 2026-226'.split(' '));
-/** Soyuz 1, Soyuz 11, STS-51-L and STS-107: the crews did not come home, and nobody should put words in their mouths. */
-const LOST = new Set(['1967-037', '1971-053', '1986-F01', '2003-003']);
-export const crewed = (m: Mission) => !LOST.has(m.id) && /^(artemis-2|apollo-11|demo-2|sts-1|soyuz-ms-29|vostok-1|friendship-7|gemini-3|shenzhou-5)$/.test(m.id) || (!EMPTY.has(m.id) && !LOST.has(m.id) && PEOPLE.some(r => r.test(m.name)));
+/** People were on board, and they came home. Nobody puts words in the mouths of the others. */
+export const crewed = (m: Mission) => { const c = crewOf(m.id); return !!c && !c.lost; };
 /** Somebody was on board, whatever became of the flight. */
-export const manned = (m: Mission) => LOST.has(m.id) || crewed(m);
+export const manned = (m: Mission) => !!crewOf(m.id);
+const lost = (m: Mission) => !!crewOf(m.id)?.lost;
 export type House = 'falcon' | 'starship' | 'sls' | 'shuttle' | 'apollo' | 'capsule' | 'ula' | 'blue' | 'electron' | 'europe' | 'russia' | 'china' | 'india' | 'japan' | 'plain';
 /** Whose control room it is. A rocket drawn with a stand-in keeps to words that fit any rocket. */
 export function house(f: Flight, country: string): { house: House; set: 'a' | 'b'; packs: string[] } {
@@ -25,7 +22,7 @@ export function house(f: Flight, country: string): { house: House; set: 'a' | 'b
 
 export function script(f: Flight, country: string, dur: (id: string) => number): Cue[] {
   const m = f.mission, V = f.vehicle, bad = /^Failure/.test(m.outcome ?? ''), ok = !bad, { house: H, set: g } = house(f, country), people = crewed(m) && ok, ig = V.ignite ?? -3, solo = V.stages.length, solid = (i: number) => V.stages[i]?.eng[0].fuel === 'solid';
-  if (LOST.has(m.id)) return [];
+  if (lost(m)) return [];
   const want: Want[] = [], done = new Set<string>(), p = H === 'sls' || H === 'shuttle' || H === 'apollo' || H === 'capsule' ? 'nasa' : H, P = (k: string) => p + '.' + k, G = (k: string) => g + '.' + k;
   /** On a flight that is going to fail nobody calls anything good. */
   const fits = (ids: string | string[]) => ok || ![ids].flat().some(id => /nominal|normal|congrat|success|confirmed|good|orbit|right on|home/i.test(line(id).show));
@@ -101,7 +98,7 @@ export function script(f: Flight, country: string, dur: (id: string) => number):
   } else if (H === 'russia') {
     for (const [t, k] of [[10, 's10'], [20, 's20'], [40, 's40'], [80, 's80'], [100, 's100'], [200, 's200'], [400, 's400'], [500, 's500']] as const) if (t < seco - 8) say(t, P(k), 3); if (people) say(236, P('crew'), 40); on('strapsep0', P('strap')); on('les', P('les')); on('fairing', P('fair')); if (V.id === 'soyuz') { on('cut0', G('cc'), 0.3, 1, 0.6); on('sep0', P('third'), 0.5); } on('seco', P('cut'), 0.4); on('rel', P('rel'), 0.8); say(at('rel') + 40, P('wing'));
   } else if (H === 'china') {
-    const st = ({ wenchang: 'wc', jiuquan: 'jq', xichang: 'xc', taiyuan: 'ty' } as Record<string, string>)[m.site]; say(30, P(st ?? 'tn')); say(94, P('fly')); on('strapsep0', P('strap')); on('fairing', P('fair')); on('sep0', P('s12')); on('sep1', P('s23')); say(upper + 60, P('tn'), 30); say(upper + 200, P('fly'), 40); on('rel', P('dep'), 0.9); if (!FLAT.test(`${m.name} ${m.payloadName ?? ''}`)) say(at('rel') + 38, P('wing'), 12); say(at('rel') + 62, P('win'), 20);
+    const st = ({ wenchang: 'wc', jiuquan: 'jq', xichang: 'xc', taiyuan: 'ty' } as Record<string, string>)[m.site]; say(30, P(st ?? 'tn')); say(94, P('fly')); on('strapsep0', P('strap')); on('fairing', P('fair')); on('sep0', P('s12')); on('sep1', P('s23')); say(upper + 60, P('tn'), 30); say(upper + 200, P('fly'), 40); on('rel', P(people ? 'dep' : 'sat'), 0.9); if (!FLAT.test(`${m.name} ${m.payloadName ?? ''}`)) say(at('rel') + 38, P('wing'), 12); say(at('rel') + 62, P('win'), 20);
   } else if (H === 'india' && V.id === 'lvm3') { say(16, P('s200')); on('coreign', P('l110')); on('strapsep0', P('ssep')); say(at('strapsep0') + 24, P('l110n')); on('fairing', P('hs')); on('cut0', P('l110x'), 0.3); on('sep0', P('lsep'), 0.5); on('ses1', P('c25'), 0.6); say(upper + 40, P('c25n'), 30); say(upper + 260, P('c25n'), 60); on('seco', P('c25x'), 0.4); if (ok) put(seco + 3.4, G('orbit'), 1, 6); on('rel', P(m.id === 'chandrayaan-3' ? 'ch3' : 'dep'), 1); }
   else if (H === 'india') { say(18, P('ps1')); on('sep0', P('ps1x')); on('ses1', P('ps2'), 0.5, 0, 4); say(upper + 40, P('ps2n'), 20); on('fairing', P('hs')); on('sep1', P('ps2x')); on('ses2', P('ps3'), 0.5, 0, 4); on('sep2', P('ps3x')); on('ses3', P('ps4'), 0.5, 0, 4); on('seco', P('ps4x'), 0.4); on('rel', P('dep'), 1); }
   else if (H === 'japan') { if (V.id !== 'mu5') { on('strapsep0', P('srb')); on('cut0', P('meco'), 0.3); on('sep0', P('s12')); on('ses1', P('ses'), 0.6); on('seco', P('seco'), 0.4); } on('fairing', P('fair')); on('rel', P('dep'), 1); }

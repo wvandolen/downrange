@@ -14,16 +14,18 @@ export interface Mark { /** metres from the source */ r: number; /** seconds aft
 export interface Wave {
   kind: WaveKind; name: string; body: string; /** When it set out, from where (Earth-fixed metres), and how high that is. */ t0: number; c: V3; h: number; /** Speed of sound and air pressure there. */ a: number; pa: number;
   /** Peak pressure above that of the air, in pascal, `r` metres out. */ over(r: number): number; /** How far out it is after `s` seconds, and when it gets to `r`. */ at(s: number): number; when(r: number): number;
-  marks: Mark[]; /** After this many seconds there is nothing left to show. */ life: number; /** An explosion: kilograms of TNT, and the share of the propellant that this stands for. */ tnt?: number; share?: number;
+  marks: Mark[]; /** An explosion runs over these nine rings within its first second. They have no names. */ quick?: { t: number; r: number }[]; /** After this many seconds there is nothing left to show. */ life: number; /** An explosion: kilograms of TNT, and the share of the propellant that this stands for. */ tnt?: number; share?: number;
 }
 /** How fast a front runs: a strong shock outruns sound (Rankine and Hugoniot, for air). */
 export const front = (w: Wave, r: number) => w.a * Math.sqrt(1 + 6 / 7 * w.over(r) / w.pa);
 /** The distance at which a falling pressure gets down to `p`. */
 export function reach(over: (r: number) => number, p: number, lo = 1, hi = 4e5) { if (over(hi) > p) return hi; if (over(lo) < p) return lo; for (let i = 0; i < 48; i++) { const m = Math.sqrt(lo * hi); if (over(m) > p) lo = m; else hi = m; } return Math.sqrt(lo * hi); }
 
-/** Five rings, each 5 dB quieter than the one before it, the first one `r0` metres out or a little more. */
-function ladder(over: (r: number) => number, when: (r: number) => number, r0: number): Mark[] { const top = Math.floor(dB(over(r0)) / 5 + 1e-6) * 5; return [0, 1, 2, 3, 4].map(i => { const d = top - 5 * i, p = paOf(d), r = reach(over, p, r0 * 0.5); return { r, t: when(r), p, says: d === 140 ? 'Bare ears are safe only outside' : '', bad: 0 as const }; }); }
-const weak = (o: { kind: WaveKind; name: string; body: string; t0: number; c: V3; h: number }, over: (r: number) => number, r0: number): Wave => { const A = air(o.h), when = (r: number) => r / A.a; return { ...o, a: A.a, pa: A.p, over, at: s => A.a * Math.max(0, s), when, marks: ladder(over, when, r0), life: Math.min(18, when(reach(over, paOf(117), r0))) }; };
+/** The front crosses a ring this often, in seconds. */
+export const BEAT = 0.17;
+/** Five rings at even distances, the first one `r0` metres out: a front at the speed of sound `a` runs over one every BEAT. */
+function ladder(over: (r: number) => number, when: (r: number) => number, r0: number, a: number): Mark[] { return [0, 1, 2, 3, 4].map(i => { const r = r0 + i * a * BEAT; return { r, t: when(r), p: over(r), says: '', bad: 0 as const }; }); }
+const weak = (o: { kind: WaveKind; name: string; body: string; t0: number; c: V3; h: number }, over: (r: number) => number, r0: number): Wave => { const A = air(o.h), when = (r: number) => r / A.a; return { ...o, a: A.a, pa: A.p, over, at: s => A.a * Math.max(0, s), when, marks: ladder(over, when, r0, A.a), life: Math.min(18, when(reach(over, paOf(117), r0))) }; };
 
 // ------------------------------------------------------------------------------------------------ engines
 /** Thrust in newtons, jet power in watts, and the width of all lit nozzles taken together. */
@@ -78,13 +80,13 @@ export function onBoard(f: Flight, b: Body, t: number): { fuel: Fuel; t: number 
 }
 /** Above this there is too little air to push on, and an explosion sends out no wave worth the name. */
 export const airless = (h: number) => air(h).p < 2;
-/** TNT that would do the same harm, in kg. Tanks that are cut open in flight have less time to mix than tanks that fall on a pad. */
-export const tntOf = (left: { fuel: Fuel; t: number }[], h: number) => left.reduce((a, x) => a + x.t * 1000 * SHARE[x.fuel], 0) * mix(1, 0.5, smooth(30, 250, h));
+/** TNT that would do the same harm, in kg. Tanks that are cut open in flight have less time to mix than tanks that fall on a pad, and in thin air they blow themselves empty before much of it has met. */
+export const tntOf = (left: { fuel: Fuel; t: number }[], h: number) => left.reduce((a, x) => a + x.t * 1000 * SHARE[x.fuel], 0) * mix(1, 0.5, smooth(30, 250, h)) * mix(1, 0.4, smooth(12e3, 50e3, h));
 export function blast(o: { name: string; body: string; t0: number; c: V3 }, kg: number, share = 0): Wave {
   const h = Math.max(0, len(o.c) - R), A = air(h), low = 1 + 0.8 * smooth(1, 0, h / (3 * Math.cbrt(kg) + 1)), k = Math.cbrt(kg * low) / Math.cbrt(A.rho / 1.225), down = Math.min(1.4, Math.sqrt(SEA / A.p)), over = (r: number) => kinney(r / k) * A.p * mix(1, down, smooth(0.75 * h, 1.1 * h + 1, r)); // the thicker air lower down takes the wave up a little
   const N = 220, r0 = 0.05 * k, r1 = Math.max(3e4, 900 * k), rs: number[] = [r0], ts: number[] = [0]; for (let i = 1; i <= N; i++) { const r = r0 * (r1 / r0) ** (i / N), m = Math.sqrt(r * rs[i - 1]); ts.push(ts[i - 1] + (r - rs[i - 1]) / (A.a * Math.sqrt(1 + 6 / 7 * kinney(m / k)))); rs.push(r); }
   const look = (x: number, X: number[], Y: number[]) => { if (x <= X[0]) return Y[0]; if (x >= X[N]) return Y[N] + (x - X[N]) * (Y === rs ? A.a : 1 / A.a); let a = 0, b = N; while (b - a > 1) { const c = (a + b) >> 1; if (X[c] <= x) a = c; else b = c; } return mix(Y[a], Y[b], (x - X[a]) / (X[b] - X[a])); }, at = (s: number) => s <= 0 ? 0 : look(s, ts, rs), when = (r: number) => look(r, rs, ts);
-  let marks: Mark[] = HARM.map(([p, says, bad]) => ({ p, says, bad, r: reach(over, p, r0) })).filter(m => m.r > Math.max(12, 0.7 * k) && m.r < 6e4).map(m => ({ ...m, t: when(m.r) })); if (marks.length < 4) marks = ladder(over, when, Math.max(70, 2 * k)); return { kind: 'blast', ...o, h, a: A.a, pa: A.p, over, at, when, marks, life: Math.min(75, when(reach(over, paOf(134), r0))), tnt: kg, share };
+  let marks: Mark[] = HARM.map(([p, says, bad]) => ({ p, says, bad, r: reach(over, p, r0) })).filter(m => m.r > Math.max(12, 0.7 * k) && m.r < 6e4).map(m => ({ ...m, /* no houses up there */ says: h > 2500 && m.r < h * 0.98 ? '' : m.says, t: when(m.r) })); if (marks.length < 4) marks = ladder(over, when, Math.max(70, 2 * k), A.a); const quick = Array.from({ length: 9 }, (_, i) => ({ t: 0.1 + i * 0.11, r: at(0.1 + i * 0.11) })); return { kind: 'blast', ...o, h, a: A.a, pa: A.p, over, at, when, marks, quick, life: Math.min(75, when(reach(over, paOf(134), r0))), tnt: kg, share };
 }
 
 // ------------------------------------------------------------------------------------------------ a whole flight

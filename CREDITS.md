@@ -20,7 +20,10 @@
 | Places of the planets and the Moon | [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross | MIT |
 | Stars, `public/data/stars.json` | [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn | BSD 3-Clause |
 | Type | "Downrange Sans" and "Downrange Figures", changed and renamed versions of D-DIN PRO by Datto Inc. | [SIL Open Font License 1.1](public/fonts/OFL.txt) |
-| Voices of mission control, `public/sound/voice-*.mp3` | Spoken by the synthetic voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The lines are written for this app | Apache 2.0 |
+| Voices of mission control in English, Mandarin and Hebrew, `public/sound/voice-*.mp3` | Spoken by the synthetic voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, run with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The lines are written for this app | Apache 2.0 |
+| Voices in Russian, French, Japanese, Hindi, Korean, Italian and Portuguese | Spoken by the synthetic voices of [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone, run with sherpa-onnx | Code MIT, model OpenRAIL-M |
+| Voices in Persian | Spoken by [Piper](https://github.com/OHF-Voice/piper1-gpl) with its voices amir and reza_ibrahim | Voices made from CC0 recordings |
+| Who flew on what, `src/data/crews.ts` | Written for this app and checked against the [astronaut database](https://doi.org/10.17632/86tsnnbv2w.1) of Mariya Stavnichuk and Tatsuya Corlett up to 2019, and against the agencies' announcements after that | Database [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | All other sound, `public/sound` | Computed by `tools/noise.py` | MIT, as the rest of the app |
 | 3D library | [three.js](https://threejs.org) | MIT |
 | Live schedule | [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs | Their free API |
@@ -31,7 +34,7 @@ The models of satellites and probes are simple shapes drawn for this app, and th
 
 The flame is measured with textbook gas dynamics: the state of the gas at the nozzle follows from thrust, specific impulse, nozzle size and flame temperature, the first shock cell from the crossing of the Mach lines, and in thin air from the Mach disk formula of Lewis and Carlson (1964).
 
-Blast waves follow the formula of Kinney and Graham, *Explosive Shocks in Air* (1985). The size and life of a fireball come from Gayle and Bransford, *Size and Duration of Fireballs from Propellant Explosions*, NASA TM X-53314 (1965), and what a pressure does to buildings from the [table of overpressures](https://response.restoration.noaa.gov/node/371) of NOAA. Sonic booms use Carlson's simplified method, NASA TP-1122 (1978). The noise of a launch is set against what Brigham Young University measured at Starbase: Gee and others (2024), Hart and others (2026).
+Blast waves follow the formula of Kinney and Graham, *Explosive Shocks in Air* (1985). The size and life of a fireball come from Gayle and Bransford, *Size and Duration of Fireballs from Propellant Explosions*, NASA TM X-53314 (1965); how it grows in thinner air is worked out for this app from the pressure alone. What a pressure does to buildings from the [table of overpressures](https://response.restoration.noaa.gov/node/371) of NOAA. Sonic booms use Carlson's simplified method, NASA TP-1122 (1978). The noise of a launch is set against what Brigham Young University measured at Starbase: Gee and others (2024), Hart and others (2026).
 
 How the eight lost launches ended is told after the inquiry board of Ariane 501, the accident board of Titan IV A-20, NASA's safety office on GPS IIR-1, and what the launch companies and the press reported about the others.
 

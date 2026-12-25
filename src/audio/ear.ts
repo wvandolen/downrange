@@ -5,7 +5,7 @@ import { engines } from '../sim/waves';
 import type { Body, Flight, State } from '../sim/types';
 
 /** The microphone sits where the camera sits. */
-export interface Mic { pos: V3; fwd: V3; up: V3; /** Standing on the ground, so that sound needs time to get to it. */ still: boolean; /** The body it is bolted to. */ on: Body | null; /** Looking at the map: nobody is near the rocket. */ map: boolean }
+export interface Mic { pos: V3; fwd: V3; up: V3; /** Standing on the ground, so that sound needs time to get to it. */ still: boolean; /** The body it is bolted to. */ on: Body | null; /** Looking at the map: nobody is near the rocket. */ map: boolean; /** Behind the wall of a cabin. */ inside?: boolean }
 /** One set of engines as heard from there. `dir` is in the camera's own axes: right, up, back. */
 export interface Jet { id: string; /** Loudness on the spot, dB. */ L: number; gain: number; dir: V3; wide: number; cut: number; rate: number; crackle: number; low: number; wet: number; d: number }
 
